@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { addNoteAction } from "@/app/(admin)/admin/(app)/crm/actions";
 import { createTaskAction, logActivityAction } from "@/app/(admin)/admin/(app)/crm/growth-actions";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { realtorContactLine, realtorName } from "@/lib/realtor-contact";
 import { can } from "@/lib/permissions";
 import { previewRemoval } from "@/server/services/removal";
 import { getActor } from "@/server/auth/guards";
@@ -38,7 +39,7 @@ export default async function LeadDetailPage({
   const tab = query.tab === "listings" ? "listings" : "details";
   const listings = can(actor, "orders.read") ? await listListings(actor, { leadId: lead.id }) : [];
   const removal = can(actor, "crm.write") || can(actor, "records.delete") ? await previewRemoval(actor, "lead", lead.id) : null;
-  const leadName = `${lead.firstName ?? ""} ${lead.lastName ?? ""}`.trim() || "Realtor";
+  const leadName = realtorName(lead);
   const noteAction = addNoteAction.bind(null, lead.id);
   const activityAction = logActivityAction.bind(null, lead.id);
   const taskAction = createTaskAction.bind(null, lead.id);
@@ -71,7 +72,7 @@ export default async function LeadDetailPage({
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             {lead.firstName} {lead.lastName}
           </h1>
-          <p className="mt-2 text-muted-foreground">{lead.email}</p>
+          <p className="mt-2 text-muted-foreground">{realtorContactLine(lead)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Modal title="Add note" trigger={<Button type="button">Add note</Button>}>

@@ -24,10 +24,16 @@ export function LeadForm({
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="grid gap-4 md:grid-cols-2">
-      <Field label="First name" name="firstName" defaultValue={defaults?.firstName} required />
-      <Field label="Last name" name="lastName" defaultValue={defaults?.lastName} required />
-      <Field label="Email" name="email" type="email" defaultValue={defaults?.email} required />
-      <Field label="Phone" name="phone" defaultValue={defaults?.phone} />
+      <Field label="First name" name="firstName" defaultValue={defaults?.firstName ?? ""} />
+      <Field label="Last name" name="lastName" defaultValue={defaults?.lastName ?? ""} />
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        defaultValue={defaults?.email ?? ""}
+        hint="Optional. A listing, quote, or portal sign-in asks for an email."
+      />
+      <Field label="Phone" name="phone" defaultValue={defaults?.phone ?? ""} />
       <Field label="City" name="city" defaultValue={defaults?.city} />
       <Field label="Follow-up date" name="nextFollowUpAt" type="date" defaultValue={defaults?.nextFollowUpAt} />
       <div className="space-y-2">
@@ -84,6 +90,7 @@ function Field({
   type = "text",
   required,
   placeholder,
+  hint,
 }: {
   label: string;
   name: string;
@@ -91,11 +98,13 @@ function Field({
   type?: string;
   required?: boolean;
   placeholder?: string;
+  hint?: string;
 }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
       <Input id={name} name={name} type={type} defaultValue={defaultValue ?? ""} required={required} placeholder={placeholder} />
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

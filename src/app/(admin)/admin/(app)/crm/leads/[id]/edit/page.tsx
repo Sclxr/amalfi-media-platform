@@ -4,6 +4,7 @@ import { LeadForm } from "@/components/forms/record-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { updateLeadAction } from "@/app/(admin)/admin/(app)/crm/actions";
 import { toDateInputValue } from "@/lib/dates";
+import { realtorName } from "@/lib/realtor-contact";
 import { getActor } from "@/server/auth/guards";
 import { listBrokerages } from "@/server/services/brokerages";
 import { getLead } from "@/server/services/leads";
@@ -26,7 +27,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <Link className="text-sm text-primary" href={`/admin/crm/leads/${lead.id}`}>
-          Back to {lead.firstName}
+          Back to {realtorName(lead)}
         </Link>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Edit realtor</h1>
       </div>

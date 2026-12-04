@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/dates";
+import { realtorContactLine, realtorName } from "@/lib/realtor-contact";
 import { can } from "@/lib/permissions";
 import { hasFinancialHistory, leadRemoval } from "@/lib/removal";
 import { LEAD_STATUSES } from "@/schemas/lead";
@@ -83,21 +84,21 @@ export default async function LeadsPage({
           {leads.map((lead) => (
             <article key={lead.id} className="rounded-2xl border border-border bg-card p-4">
               <Link className="block min-h-12 text-base font-medium text-primary" href={`/admin/crm/leads/${lead.id}`}>
-                {lead.firstName} {lead.lastName}
+                {realtorName(lead)}
               </Link>
-              <p className="break-all text-sm text-muted-foreground">{lead.email}</p>
+              <p className="break-all text-sm text-muted-foreground">{realtorContactLine(lead)}</p>
               <p className="mt-2 text-sm">{lead.brokerage?.name ?? "No brokerage"} · {lead.city ?? "No city"}</p>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <StatusBadge status={lead.status} />
                 <span className="text-sm text-muted-foreground">{formatDate(lead.nextFollowUpAt)}</span>
               </div>
               <div className="mt-3 flex items-center gap-3">
-                <SelectBox kind="lead" id={lead.id} label={`Select ${lead.firstName} ${lead.lastName}`} />
+                <SelectBox kind="lead" id={lead.id} label={`Select ${realtorName(lead)}`} />
                 <div className="ml-auto">
                 <RecordMenu
                   kind="lead"
                   id={lead.id}
-                  name={`${lead.firstName ?? ""} ${lead.lastName ?? ""}`.trim() || "Realtor"}
+                  name={realtorName(lead)}
                   archived={Boolean(lead.deletedAt)}
                   canArchive={can(actor, "crm.write")}
                   canPermanent={can(actor, "records.delete")}
@@ -132,9 +133,9 @@ export default async function LeadsPage({
                 <tr key={lead.id} className="border-t border-border hover:bg-surface">
                   <td className="px-4 py-3">
                     <Link className="font-medium text-primary" href={`/admin/crm/leads/${lead.id}`}>
-                      {lead.firstName} {lead.lastName}
+                      {realtorName(lead)}
                     </Link>
-                    <div className="text-muted-foreground">{lead.email}</div>
+                    <div className="text-muted-foreground">{realtorContactLine(lead)}</div>
                   </td>
                   <td className="px-4 py-3">{lead.brokerage?.name ?? "—"}</td>
                   <td className="px-4 py-3">
@@ -143,11 +144,11 @@ export default async function LeadsPage({
                   <td className="px-4 py-3">{lead.city ?? "—"}</td>
                   <td className="px-4 py-3 tabular-nums">{formatDate(lead.nextFollowUpAt)}</td>
                   <td className="px-4 py-3">
-                    <SelectBox kind="lead" id={lead.id} label={`Select ${lead.firstName} ${lead.lastName}`} />
+                    <SelectBox kind="lead" id={lead.id} label={`Select ${realtorName(lead)}`} />
                     <RecordMenu
                       kind="lead"
                       id={lead.id}
-                      name={`${lead.firstName ?? ""} ${lead.lastName ?? ""}`.trim() || "Realtor"}
+                      name={realtorName(lead)}
                       archived={Boolean(lead.deletedAt)}
                       canArchive={can(actor, "crm.write")}
                       canPermanent={can(actor, "records.delete")}
