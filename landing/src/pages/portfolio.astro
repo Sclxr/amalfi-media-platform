@@ -2,7 +2,8 @@
 import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import { portfolioShots } from "../data/gallery";
-const filters = ["all", "photo", "drone", "video", "twilight"];
+const present = [...new Set(portfolioShots.flatMap((shot) => shot.tags))];
+const filters = ["all", ...present];
 ---
 <Base title="Real Estate Portfolio | Amalfi Media" description="Listing photos, twilight exteriors, and drone aerials from Amalfi Media." path="/portfolio/">
   <section class="page-hero wrap">
