@@ -1,7 +1,7 @@
 ---
 import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import { shots } from "../data/gallery";
+import { portfolioShots } from "../data/gallery";
 const filters = ["all", "photo", "drone", "video", "twilight"];
 ---
 <Base title="Real Estate Portfolio | Amalfi Media" description="Listing photos, twilight exteriors, and drone aerials from Amalfi Media." path="/portfolio/">
@@ -18,9 +18,18 @@ const filters = ["all", "photo", "drone", "video", "twilight"];
         ))}
       </div>
       <div class="gallery" id="work">
-        {shots.map((shot) => (
+        {portfolioShots.map((shot, index) => (
           <figure class="shot" data-tags={shot.tags.join(" ")}>
-            <Picture src={shot.src} formats={["avif", "webp"]} fallbackFormat="webp" widths={[480, 900]} alt={shot.alt} loading="lazy" />
+            <Picture
+              src={shot.src}
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              widths={[640, 960, 1400]}
+              sizes="(min-width: 900px) 33vw, 100vw"
+              alt={shot.alt}
+              loading={index < 3 ? "eager" : "lazy"}
+              decoding="async"
+            />
             <figcaption>{shot.caption}</figcaption>
           </figure>
         ))}
