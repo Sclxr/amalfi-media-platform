@@ -2,10 +2,9 @@ import "server-only";
 import type { LeadStatus } from "@prisma/client";
 import type { Actor } from "@/lib/actor";
 import { dateInputToUtc } from "@/lib/dates";
-import { normalizeEmail } from "@/lib/email";
 import { can } from "@/lib/permissions";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { LEAD_STATUSES, type LeadFormValues } from "@/schemas/lead";
+import { LEAD_STATUSES, storedLeadEmail, type LeadFormValues } from "@/schemas/lead";
 import { prisma } from "@/server/db/prisma";
 
 function emptyToNull(value: string | undefined): string | null {
@@ -18,11 +17,12 @@ function leadData(input: LeadFormValues) {
     .split(",")
     .map((tag) => tag.trim())
     .filter(Boolean);
+  const email = storedLeadEmail(input.email);
   return {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: normalizeEmail(input.email),
-    emailNormalized: normalizeEmail(input.email),
+    firstName: emptyToNull(input.firstName),
+    lastName: emptyToNull(input.lastName),
+    email: email.email,
+    emailNormalized: email.emailNormalized,
     phone: emptyToNull(input.phone),
     phoneE164: normalizePhoneE164(input.phone),
     city: emptyToNull(input.city),
@@ -83,7 +83,7 @@ export async function getLead(actor: Actor, id: string) {
 
 export async function createLead(actor: Actor, input: LeadFormValues) {
   if (!can(actor, "crm.write")) throw new Error("Forbidden");
-  const emailNormalized = normalizeEmail(input.email);
+  const emailNormalized = storedLeadEmail(input.email).emailNormalized;
   if (emailNormalized) {
     const existing = await prisma.lead.findUnique({ where: { emailNormalized } });
     if (existing) return { duplicateOf: existing.id };
@@ -122,7 +122,7 @@ export async function updateLead(actor: Actor, id: string, input: LeadFormValues
   if (!can(actor, "crm.write")) throw new Error("Forbidden");
   const current = await prisma.lead.findUnique({ where: { id } });
   if (!current) return { error: "That realtor was not found." as const };
-  const emailNormalized = normalizeEmail(input.email);
+  const emailNormalized = storedLeadEmail(input.email).emailNormalized;
   if (emailNormalized && emailNormalized !== current.emailNormalized) {
     const existing = await prisma.lead.findUnique({ where: { emailNormalized } });
     if (existing) return { duplicateOf: existing.id };
