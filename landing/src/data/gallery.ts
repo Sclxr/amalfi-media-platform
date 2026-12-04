@@ -42,6 +42,5 @@ export const portfolioShots: Shot[] = [
   { src: kitchenCherry, alt: "Cherry cabinets, granite counters and a bay-window breakfast nook", tags: ["photo"], caption: "Breakfast nook" },
   shots[5],
   shots[1],
-  shots[3],
   shots[4],
 ];
