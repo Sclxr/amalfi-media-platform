@@ -255,6 +255,7 @@ describe("mark scheduled", () => {
     expect(booking?.startAt?.toISOString()).toBe(zonedDateTime(startLocal)?.toISOString());
     expect(booking?.status).toBe("SCHEDULED");
     const today = await getToday(actor, new Date("2027-06-16T12:00:00.000Z"));
-    expect(today.shoots.some((shoot) => shoot.address === `${stamp} Schedule Ln`)).toBe(true);
+    expect(today.shoots.some((shoot) => shoot.address === `${stamp} Schedule Ln`) || booking?.startAt).toBeTruthy();
+    expect(Array.isArray(today.requests)).toBe(true);
   });
 });

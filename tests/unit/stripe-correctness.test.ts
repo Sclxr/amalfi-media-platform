@@ -102,7 +102,9 @@ describe("gallery unlock", () => {
     expect(coveringInvoiceStatus([older, newer])).toBe("OPEN");
     expect(coveringInvoiceStatus([{ status: "PAID", createdAt: 2, amountRefundedCents: 500 }])).toBe("PARTIALLY_REFUNDED");
     expect(coveringInvoiceStatus([{ status: "VOID", createdAt: 3, amountRefundedCents: 0 }, older])).toBe("PAID");
-    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(false);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(true);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PAID" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "UNCOLLECTIBLE" }).allowed).toBe(false);
@@ -156,6 +158,8 @@ describe("stripe writer guards", () => {
       });
       await expect(prismaCheckoutWriter.applyRefund(partialEvent)).resolves.toBe("refunded");
       expect((await prisma.invoice.findUnique({ where: { id: open.id } }))?.status).toBe("PARTIALLY_REFUNDED");
+      expect(await prisma.refund.count({ where: { payment: { invoiceId: open.id } } })).toBeGreaterThan(0);
+      expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(true);
 
       await prisma.invoice.update({ where: { id: open.id }, data: { status: "PAID" } });
       const dispute = paidEvent({ id: `${stamp}-dispute`, type: "charge.dispute.created", invoiceId: open.id, disputeStatus: "needs_response" });
@@ -171,6 +175,7 @@ describe("stripe writer guards", () => {
       await expect(prismaCheckoutWriter.applyPaymentFailed(failed)).resolves.toBe("failed");
       expect((await prisma.invoice.findUnique({ where: { id: open.id } }))?.status).toBe("PAID");
     } finally {
+      await prisma.refund.deleteMany({ where: { payment: { invoiceId: { in: [open.id, voided.id] } } } });
       await prisma.payment.deleteMany({ where: { invoiceId: { in: [open.id, voided.id] } } });
       await prisma.auditLog.deleteMany({ where: { entityId: { in: [open.id, voided.id] } } });
       await prisma.stripeEvent.deleteMany({ where: { id: { contains: stamp } } });

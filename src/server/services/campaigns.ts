@@ -2,8 +2,7 @@ import "server-only";
 import type { CampaignStatus, Prisma } from "@prisma/client";
 import type { Actor } from "@/lib/actor";
 import { renderCampaignHtml, signUnsubscribeToken, unsubscribeUrl } from "@/lib/canspam";
-import { campaignSendPlan, campaignTransition } from "@/lib/campaign-flow";
-import { sendViaGmail } from "@/lib/gmail";
+import { campaignTransition } from "@/lib/campaign-flow";
 import { can } from "@/lib/permissions";
 import { leadMatchesSegment, parseSegment, type CampaignSegment } from "@/lib/segments";
 import { prisma } from "@/server/db/prisma";
@@ -88,20 +87,12 @@ export async function transitionCampaign(actor: Actor, id: string, action: "subm
 
 export async function attemptCampaignSend(actor: Actor, id: string) {
   if (!can(actor, "marketing.send")) return { error: "Sending requires the marketing send permission." as const };
-  const env = getEnv();
   const campaign = await prisma.campaign.findUnique({ where: { id } });
   if (!campaign) return { error: "That campaign was not found." as const };
-  const plan = campaignSendPlan({
-    status: campaign.status,
-    appEnv: env.APP_ENV,
-    emailMarketingEnabled: env.emailMarketingEnabled,
-  });
-  if (!plan.deliver) return { sent: false as const, reason: plan.reason };
-  const gmail = sendViaGmail(
-    { to: "segment", subject: campaign.subject, html: campaign.body, headers: {} },
-    { enabled: process.env.GMAIL_API_ENABLED === "true" },
-  );
-  return { sent: false as const, reason: gmail.reason };
+  return {
+    sent: false as const,
+    reason: "Campaign sending is unavailable until a real email provider is implemented and tested.",
+  };
 }
 
 export async function campaignPreviewHtml(actor: Actor, id: string) {

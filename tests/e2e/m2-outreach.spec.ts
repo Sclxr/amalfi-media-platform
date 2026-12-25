@@ -36,8 +36,8 @@ test("admin imports a csv, sees the follow-up queue, and drafts a campaign", asy
   await expect(page.getByText("Orlando, FL").first()).toBeVisible();
   await page.getByRole("button", { name: "Submit for approval" }).click();
   await page.getByRole("button", { name: "Approve" }).click();
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Marketing email is disabled outside production.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
+  await expect(page.getByText("Campaign sending is unavailable")).toBeVisible();
 
   await page.goto("/admin/settings/api-keys");
   await page.getByLabel("Name").fill(`Bot ${stamp}`);

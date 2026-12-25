@@ -12,6 +12,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
 }
 
 test("a listing order can take the intro package, a custom price, or line items", async ({ page }) => {
+  test.setTimeout(90_000);
   mkdirSync(shots, { recursive: true });
   const address = `${Date.now()} Price Court`;
   await page.goto("/admin/login");
@@ -34,7 +35,7 @@ test("a listing order can take the intro package, a custom price, or line items"
   await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
   await expect(page.getByText("No price yet.")).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Orders & Billing" }).click();
+  await page.goto(`${page.url().split("?")[0]}?tab=billing`);
   await expect(page.getByText("No price yet.")).toBeVisible();
   await page.getByRole("button", { name: "Edit price" }).click();
   await expect(page.getByRole("button", { name: "Use package" })).toBeVisible();
@@ -66,8 +67,8 @@ test("a listing order can take the intro package, a custom price, or line items"
 
   await page.getByRole("button", { name: "Create invoice" }).click();
   await expect(page.getByRole("link", { name: /INV-/ }).first()).toBeVisible();
-  await expect(page.getByText("Void the open invoice before changing the price.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Use package" })).toHaveCount(0);
+  await expect(page.getByText("Unpaid invoice totals update when the price changes.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit price" })).toBeVisible();
   await page.screenshot({ path: `${shots}/listing-price-invoice-light.png`, fullPage: true });
   await setTheme(page, "dark");
   await page.screenshot({ path: `${shots}/listing-price-invoice-dark.png`, fullPage: true });
@@ -81,6 +82,7 @@ test("a listing order can take the intro package, a custom price, or line items"
   await page.getByLabel(/^Custom description for order/).fill("Twilight shoot");
   await page.getByLabel(/^Custom price for order/).fill("80.00");
   await page.getByRole("button", { name: "Save custom price" }).click();
+  await expect(page.getByText("Price saved.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /\$80\.00/ })).toBeVisible();
   await expect(page.getByText("Twilight shoot")).toBeVisible();
 

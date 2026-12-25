@@ -59,7 +59,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
             EMAIL_MARKETING_ENABLED: <span className="font-medium">{env.emailMarketingEnabled ? "true" : "false"}</span>
           </p>
           <p className={decision.allowed ? "text-success" : "text-warning"}>{decision.reason}</p>
-          <p className="text-muted-foreground">Gmail is stubbed. No message leaves this server.</p>
+          <p className="text-muted-foreground">Campaign sending is unavailable until a real email provider is implemented and tested.</p>
         </CardContent>
       </Card>
       <div className="flex flex-wrap items-center gap-3">

@@ -10,6 +10,7 @@ import { nextOpenSlot, slotDecision, travelFeeForZip, zonedDateTime, zonedParts 
 import { brokerageNameKey } from "@/schemas/brokerage";
 import { SHOOT_PROPERTY_TYPES, type ShootFormValues } from "@/schemas/shoot";
 import { prisma } from "@/server/db/prisma";
+import { IdentityConflictError, linkRealtorToClient } from "@/server/services/identity";
 
 export async function shootFormOptions(actor: Actor) {
   if (!can(actor, "orders.read")) throw new Error("Forbidden");
@@ -62,18 +63,40 @@ type ShootWrite = {
 export async function insertBookedShoot(tx: Prisma.TransactionClient, actor: Actor, write: ShootWrite): Promise<SavedShoot> {
   const { input, startAt } = write;
   const realtor = await resolveRealtor(tx, actor, input, write.email);
-  const linked = await clientIdForRealtor(tx, realtor.lead);
-  const property = await tx.property.create({
-    data: {
-      clientId: linked.clientId,
-      leadId: linked.leadId,
-      addressLine1: input.addressLine1.trim(),
-      city: input.city.trim(),
-      state: "FL",
-      zip: input.zip.trim(),
-      propertyType: write.propertyType,
-    },
-  });
+  let linked: { clientId: string; leadId: string };
+  try {
+    const clientId = await linkRealtorToClient(tx, realtor.lead, write.email);
+    if (!clientId) throw new ShootInputError("Add an email for this realtor before booking.", "email");
+    linked = { clientId, leadId: realtor.lead.id };
+  } catch (error) {
+    if (error instanceof IdentityConflictError) throw new ShootInputError(error.message, "email");
+    throw error;
+  }
+  const existingProperty = input.propertyId
+    ? await tx.property.findFirst({ where: { id: input.propertyId, archivedAt: null } })
+    : null;
+  if (input.propertyId && !existingProperty) throw new ShootInputError("That listing was not found.", "form");
+  if (existingProperty && existingProperty.leadId && existingProperty.leadId !== linked.leadId) {
+    throw new ShootInputError("That listing belongs to a different realtor. Open the listing and book from there.", "form");
+  }
+  const property = existingProperty
+    ? existingProperty.leadId
+      ? existingProperty
+      : await tx.property.update({
+          where: { id: existingProperty.id },
+          data: { leadId: linked.leadId, clientId: linked.clientId },
+        })
+    : await tx.property.create({
+        data: {
+          clientId: linked.clientId,
+          leadId: linked.leadId,
+          addressLine1: input.addressLine1.trim(),
+          city: input.city.trim(),
+          state: "FL",
+          zip: input.zip.trim(),
+          propertyType: write.propertyType,
+        },
+      });
   const preferredDate = new Date(`${zonedParts(startAt).date}T00:00:00.000Z`);
   const order = await tx.order.create({
     data: {
@@ -241,46 +264,6 @@ async function brokerageIdForName(tx: Prisma.TransactionClient, name: string) {
   return created.id;
 }
 
-async function clientIdForRealtor(
-  tx: Prisma.TransactionClient,
-  lead: {
-    id: string;
-    clientId: string | null;
-    email: string | null;
-    emailNormalized: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    phone: string | null;
-    brokerageId: string | null;
-    convertedAt: Date | null;
-  },
-) {
-  if (lead.clientId) return { clientId: lead.clientId, leadId: lead.id };
-  const email = normalizeEmail(lead.email);
-  if (!email) throw new ShootInputError("Add an email for this realtor before booking.", "email");
-  const existing = await tx.client.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
-  const clientId = existing
-    ? existing.id
-    : (
-        await tx.client.create({
-          data: {
-            firstName: lead.firstName?.trim() || "Realtor",
-            lastName: lead.lastName?.trim() || "Contact",
-            email,
-            phone: lead.phone,
-            brokerageId: lead.brokerageId,
-          },
-        })
-      ).id;
-  const taken = await tx.lead.findFirst({ where: { clientId, id: { not: lead.id } }, select: { id: true } });
-  if (taken) return { clientId, leadId: taken.id };
-  await tx.lead.update({
-    where: { id: lead.id },
-    data: { clientId, email, emailNormalized: lead.emailNormalized ?? email, convertedAt: lead.convertedAt ?? new Date() },
-  });
-  return { clientId, leadId: lead.id };
-}
-
 async function createDraftInvoice(
   tx: Prisma.TransactionClient,
   input: {
@@ -334,5 +317,6 @@ class ShootInputError extends Error {
 
 export function shootError(error: unknown): { error: string; field?: string } | null {
   if (error instanceof ShootInputError) return { error: error.message, field: error.field };
+  if (error instanceof IdentityConflictError) return { error: error.message, field: "email" };
   return null;
 }

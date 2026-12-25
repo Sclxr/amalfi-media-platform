@@ -24,11 +24,22 @@ export function ShootForm({
   packages,
   addOns,
   defaultStart,
+  listing,
+  defaultLeadId = "",
 }: {
   realtors: Realtor[];
   packages: Priced[];
   addOns: Priced[];
   defaultStart: string;
+  listing?: {
+    id: string;
+    leadId: string | null;
+    addressLine1: string;
+    city: string;
+    zip: string;
+    propertyType: string;
+  } | null;
+  defaultLeadId?: string;
 }) {
   const [state, action, pending] = useActionState(bookShootAction, empty);
   const value = (name: string, fallback = "") => (name in state.values ? state.values[name] : fallback);
@@ -36,12 +47,12 @@ export function ShootForm({
   const [mode, setMode] = useState(
     state.values.realtorMode === "new" || state.values.realtorMode === "existing"
       ? state.values.realtorMode
-      : realtors.length > 0
+      : listing || defaultLeadId || realtors.length > 0
         ? "existing"
         : "new",
   );
   const [priceMode, setPriceMode] = useState(value("priceMode", "package") === "custom" ? "custom" : "package");
-  const [leadId, setLeadId] = useState(value("leadId"));
+  const [leadId, setLeadId] = useState(value("leadId", defaultLeadId));
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = needle
@@ -57,6 +68,8 @@ export function ShootForm({
       <input type="hidden" name="realtorMode" value={mode} />
       <input type="hidden" name="leadId" value={mode === "existing" ? leadId : ""} />
       <input type="hidden" name="priceMode" value={priceMode} />
+      {listing ? <input type="hidden" name="propertyId" value={listing.id} /> : null}
+      {listing ? <input type="hidden" name="propertyType" value={listing.propertyType} /> : null}
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5">
         <h2 className="text-lg font-semibold tracking-tight">Realtor</h2>
@@ -127,22 +140,22 @@ export function ShootForm({
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm sm:col-span-2">
             Street address
-            <Input name="addressLine1" defaultValue={value("addressLine1")} aria-invalid={Boolean(state.errors.addressLine1)} />
+            <Input name="addressLine1" defaultValue={value("addressLine1", listing?.addressLine1 ?? "")} readOnly={Boolean(listing)} aria-invalid={Boolean(state.errors.addressLine1)} />
             {state.errors.addressLine1 ? <span className="text-destructive">{state.errors.addressLine1}</span> : null}
           </label>
           <label className="grid gap-1 text-sm">
             City
-            <Input name="city" defaultValue={value("city", "Orlando")} />
+            <Input name="city" defaultValue={value("city", listing?.city ?? "Orlando")} readOnly={Boolean(listing)} />
             {state.errors.city ? <span className="text-destructive">{state.errors.city}</span> : null}
           </label>
           <label className="grid gap-1 text-sm">
             ZIP
-            <Input name="zip" inputMode="numeric" defaultValue={value("zip")} aria-invalid={Boolean(state.errors.zip)} />
+            <Input name="zip" inputMode="numeric" defaultValue={value("zip", listing?.zip ?? "")} readOnly={Boolean(listing)} aria-invalid={Boolean(state.errors.zip)} />
             {state.errors.zip ? <span className="text-destructive">{state.errors.zip}</span> : null}
           </label>
           <label className="grid gap-1 text-sm sm:col-span-2">
             Property type
-            <select name="propertyType" defaultValue={value("propertyType", "SINGLE_FAMILY")} className={controlClass}>
+            <select name="propertyType" defaultValue={value("propertyType", listing?.propertyType ?? "SINGLE_FAMILY")} className={controlClass} disabled={Boolean(listing)}>
               {SHOOT_PROPERTY_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {propertyTypeLabel(type)}

@@ -146,6 +146,13 @@ export async function deleteGalleryPhoto(actor: Actor, propertyId: string, asset
   const asset = await prisma.mediaAsset.findFirst({ where: { id: assetId, gallery: { propertyId } } });
   if (!asset) return { error: "That photo was not found." as const };
   await prisma.mediaAsset.delete({ where: { id: asset.id } });
+  const env = getEnv();
+  if (env.MEDIA_ROOT) {
+    await deleteMediaFile(env.MEDIA_ROOT, asset.storageKey);
+    if (asset.previewKey && asset.previewKey !== asset.storageKey) {
+      await deleteMediaFile(env.MEDIA_ROOT, asset.previewKey);
+    }
+  }
   await writeAudit({
     actorId: actor.id,
     action: "gallery.photo.delete",

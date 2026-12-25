@@ -235,15 +235,19 @@ export async function chooseZellePayment(actor: Actor, orderId: string) {
 }
 
 export async function markZellePaid(actor: Actor, invoiceId: string, amountCents: number, note: string) {
-  if (actor.role !== "ADMIN") throw new Error("Forbidden");
+  if (!can(actor, "billing.write")) throw new Error("Forbidden");
   const invoice = await prisma.invoice.findUnique({
     where: { id: invoiceId },
     include: {
       client: true,
+      payments: true,
       order: { include: { property: true, galleries: { where: { status: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 1 } } },
     },
   });
   if (!invoice) return { error: "That invoice was not found." as const };
+  if (invoice.status === "PAID" && invoice.payments.some((payment) => payment.status === "SUCCEEDED" && payment.method === "zelle")) {
+    return { ok: true as const };
+  }
   if (invoice.status !== "OPEN") return { error: "Only an open invoice can be marked paid." as const };
   if (amountCents !== invoice.totalCents) return { error: "Enter the listing price. Zelle does not include the card fee." as const };
   const trimmed = note.trim().slice(0, 240);
@@ -282,7 +286,7 @@ export async function markZellePaid(actor: Actor, invoiceId: string, amountCents
 }
 
 export async function reverseZellePayment(actor: Actor, invoiceId: string, note: string) {
-  if (actor.role !== "ADMIN") throw new Error("Forbidden");
+  if (!can(actor, "billing.write")) throw new Error("Forbidden");
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { payments: true } });
   if (!invoice) return { error: "That invoice was not found." as const };
   if (invoice.payments.some((item) => item.status === "SUCCEEDED" && item.method === "card")) {

@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { checkoutAction } from "@/app/(admin)/admin/(app)/billing/actions";
 import { SetCrumb } from "@/components/shell/crumbs";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents } from "@/lib/money";
 import { getActor } from "@/server/auth/guards";
@@ -24,7 +22,6 @@ export default async function InvoiceDetailPage({
   const invoice = await getInvoice(actor, id);
   if (!invoice) notFound();
   const stripe = billingStatus();
-  const pay = checkoutAction.bind(null, invoice.id);
   return (
     <div className="space-y-6">
       <SetCrumb id={invoice.id} label={invoice.number} />
@@ -73,10 +70,21 @@ export default async function InvoiceDetailPage({
           ))}
         </CardContent>
       </Card>
-      {stripe.configured && invoice.status !== "PAID" ? (
-        <form action={pay}>
-          <Button type="submit">Pay with Stripe</Button>
-        </form>
+      {invoice.status === "OPEN" || invoice.status === "DRAFT" ? (
+        <p className="text-sm text-muted-foreground">
+          The realtor pays from the portal invoice. Staff do not start checkout from admin.
+          {" "}
+          <Link className="text-primary" href={`/portal/invoices/${invoice.id}`}>
+            Open portal invoice
+          </Link>
+        </p>
+      ) : null}
+      {invoice.order?.property ? (
+        <p className="text-sm">
+          <Link className="text-primary" href={`/admin/listings/${invoice.order.property.id}?tab=billing`}>
+            Open listing billing
+          </Link>
+        </p>
       ) : null}
     </div>
   );

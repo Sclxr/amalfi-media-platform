@@ -62,7 +62,7 @@ export default async function ListingDetailPage({
   const canEdit = can(actor, "orders.write");
   const canMedia = can(actor, "media.write");
   const canSeeMoney = can(actor, "billing.read");
-  const canRecordZelle = actor.role === "ADMIN";
+  const canRecordZelle = can(actor, "billing.write");
   const stripe = billingStatus();
   const realtors = canEdit ? await listRealtorOptions(actor) : [];
   const packages = canEdit ? await listActivePackages(actor) : [];
@@ -155,6 +155,11 @@ export default async function ListingDetailPage({
               bathsHalf: property.bathsHalf?.toString() ?? "",
               accessNotes: property.accessNotes ?? "",
             }}
+            scheduleHref={
+              !current
+                ? `/admin/bookings/new?propertyId=${property.id}${property.leadId ? `&leadId=${property.leadId}` : ""}`
+                : `/admin/listings/${property.id}?tab=overview#schedule`
+            }
             realtors={realtors.map((realtor) => ({
               id: realtor.id,
               name: `${realtor.firstName ?? ""} ${realtor.lastName ?? ""}`.trim() || realtor.email || "Realtor",
@@ -260,8 +265,26 @@ export default async function ListingDetailPage({
                     : null}
                 </>
               ) : (
-                <p className="text-muted-foreground">No shoot yet.</p>
+                <div className="space-y-3">
+                  <p className="text-muted-foreground">No shoot yet.</p>
+                  {canEdit ? (
+                    <Link
+                      className="inline-flex min-h-12 items-center text-sm font-medium text-gold"
+                      href={`/admin/bookings/new?propertyId=${property.id}${property.leadId ? `&leadId=${property.leadId}` : ""}`}
+                    >
+                      Schedule shoot
+                    </Link>
+                  ) : null}
+                </div>
               )}
+              {canEdit && current ? (
+                <Link
+                  className="inline-flex min-h-12 items-center text-sm font-medium text-gold"
+                  href={`/admin/bookings/new?propertyId=${property.id}${property.leadId ? `&leadId=${property.leadId}` : ""}`}
+                >
+                  Book another shoot
+                </Link>
+              ) : null}
             </CardContent>
           </Card>
           <Card>
@@ -453,8 +476,11 @@ export default async function ListingDetailPage({
                       ))}
                     </>
                   )}
-                  {canEdit && priceLock === "Void the open invoice before changing the price." ? (
+                  {canEdit && priceLock ? (
                     <p className="text-muted-foreground">{priceLock}</p>
+                  ) : null}
+                  {canEdit && !priceLock && liveInvoice ? (
+                    <p className="text-muted-foreground">Unpaid invoice totals update when the price changes.</p>
                   ) : null}
                   {canEdit && !paid && quoteItems.length > 0 ? (
                     <form action={listingQuoteAction.bind(null, property.id, order.id)} className="grid gap-2">

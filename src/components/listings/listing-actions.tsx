@@ -44,6 +44,7 @@ export function ListingActions({
   editor,
   realtors,
   removal,
+  scheduleHref: scheduleHrefProp,
 }: {
   propertyId: string;
   address: string;
@@ -61,6 +62,7 @@ export function ListingActions({
     canPermanent: boolean;
     deletable: boolean;
   };
+  scheduleHref?: string;
 }) {
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -74,7 +76,7 @@ export function ListingActions({
   const label = next ? listingNextLabel(next) : null;
   const uploadHref = `/admin/listings/${propertyId}?tab=gallery#upload`;
   const downloadHref = `/admin/listings/${propertyId}?tab=gallery`;
-  const scheduleHref = `/admin/listings/${propertyId}?tab=overview#schedule`;
+  const scheduleHref = scheduleHrefProp ?? `/admin/listings/${propertyId}?tab=overview#schedule`;
 
   function copyInvite() {
     setInviteError(null);
@@ -117,7 +119,7 @@ export function ListingActions({
       <Button asChild data-testid="listing-next" className={`${gold} w-full sm:w-auto`}>
         <Link href={downloadHref}>{label}</Link>
       </Button>
-    ) : next === "schedule" ? (
+    ) : next === "schedule" || next === "mark-quoted" ? (
       <Button asChild data-testid="listing-next" className={`${gold} w-full sm:w-auto`}>
         <Link href={scheduleHref}>{label}</Link>
       </Button>

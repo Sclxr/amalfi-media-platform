@@ -5,5 +5,5 @@ export default async function GalleryAdminPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const gallery = await prisma.gallery.findUnique({ where: { id }, select: { propertyId: true } });
   if (!gallery) notFound();
-  redirect(`/admin/listings/${gallery.propertyId}?photos=1#photos`);
+  redirect(`/admin/listings/${gallery.propertyId}?tab=gallery`);
 }

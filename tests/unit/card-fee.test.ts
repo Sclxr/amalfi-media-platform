@@ -39,14 +39,26 @@ describe("Zelle mark paid", () => {
     try {
       await expect(markZellePaid(staffActor, invoice.id, 12000, "nope")).rejects.toThrow(/Forbidden/);
       expect(await prisma.invoice.findUnique({ where: { id: invoice.id } })).toMatchObject({ status: "OPEN" });
+      const staffWriter: Actor = {
+        ...staffActor,
+        permissions: new Set([...ROLE_PERMISSIONS.STAFF, "billing.write"]),
+      };
+      expect(await markZellePaid(staffWriter, invoice.id, 12000, "staff recorded")).toEqual({ ok: true });
+      expect(await reverseZellePayment(staffWriter, invoice.id, "staff reversed")).toEqual({ ok: true });
       const recorded = await markZellePaid(adminActor, invoice.id, 12000, "text received");
       expect(recorded).toEqual({ ok: true });
       const paid = await prisma.invoice.findUnique({ where: { id: invoice.id }, include: { payments: true } });
       expect(paid?.status).toBe("PAID");
-      expect(paid?.payments).toMatchObject([{ method: "zelle", amountCents: 12000, baseCents: 12000, feeCents: 0, createdById: admin.id }]);
+      expect(paid?.payments.find((payment) => payment.status === "SUCCEEDED")).toMatchObject({
+        method: "zelle",
+        amountCents: 12000,
+        baseCents: 12000,
+        feeCents: 0,
+        createdById: admin.id,
+      });
       expect(await prisma.order.findUnique({ where: { id: order.id } })).toMatchObject({ collection: "PAID" });
       expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PAID" }).allowed).toBe(true);
-      const audit = await prisma.auditLog.findFirst({ where: { entityId: invoice.id, action: "payment.zelle" } });
+      const audit = await prisma.auditLog.findFirst({ where: { entityId: invoice.id, action: "payment.zelle", actorId: admin.id } });
       expect(audit?.actorId).toBe(admin.id);
 
       await expect(reverseZellePayment(staffActor, invoice.id, "no")).rejects.toThrow(/Forbidden/);

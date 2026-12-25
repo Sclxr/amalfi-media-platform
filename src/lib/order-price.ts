@@ -40,9 +40,8 @@ export function parsePriceRows(rows: readonly PriceRow[]): { ok: true; lines: { 
   return { ok: true, lines };
 }
 
-/** A price can change only when nothing has been paid and no invoice is still open. */
+/** A price can change only when nothing has been paid. Unpaid draft or open invoices stay editable and are rewritten with the order. */
 export function orderPriceLock(invoices: readonly (MoneyRow & { status: string })[]): string | null {
   if (hasFinancialHistory(invoices)) return "This order already has a recorded payment.";
-  if (invoices.some((invoice) => invoice.status !== "VOID")) return "Void the open invoice before changing the price.";
   return null;
 }

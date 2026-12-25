@@ -17,6 +17,7 @@ import { listingAccessMove } from "@/lib/preview-access";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/server/db/prisma";
 import { writeAudit } from "@/server/audit";
+import { identityErrorMessage, linkRealtorToClient } from "@/server/services/identity";
 
 const PROPERTY_TYPES = [
   "SINGLE_FAMILY",
@@ -182,36 +183,11 @@ async function clientIdForLead(
     phone: string | null;
     brokerageId: string | null;
     convertedAt: Date | null;
+    status: import("@prisma/client").LeadStatus;
   },
   fallbackEmail: string | null,
 ) {
-  if (lead.clientId) return lead.clientId;
-  const email = normalizeEmail(lead.email) ?? fallbackEmail;
-  if (!email) return null;
-  const existing = await tx.client.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
-  const clientId = existing
-    ? existing.id
-    : (
-        await tx.client.create({
-          data: {
-            firstName: lead.firstName?.trim() || "Realtor",
-            lastName: lead.lastName?.trim() || "Contact",
-            email,
-            phone: lead.phone,
-            brokerageId: lead.brokerageId,
-          },
-        })
-      ).id;
-  await tx.lead.update({
-    where: { id: lead.id },
-    data: {
-      email: lead.email ?? email,
-      emailNormalized: lead.emailNormalized ?? email,
-      clientId,
-      convertedAt: lead.convertedAt ?? new Date(),
-    },
-  });
-  return clientId;
+  return linkRealtorToClient(tx, lead, fallbackEmail);
 }
 
 export async function createListing(
@@ -234,24 +210,31 @@ export async function createListing(
   const zip = input.zip.trim();
   if (!addressLine1 || !city || !zip) return { error: "Address, city, and ZIP are required." as const };
 
-  const created = await prisma.$transaction(async (tx) => {
-    const lead = await tx.lead.findFirst({ where: { id: input.leadId, deletedAt: null } });
-    if (!lead) return { error: "Choose a realtor from the CRM." as const };
-    const clientId = await clientIdForLead(tx, lead, normalizeEmail(input.email));
-    if (!clientId) return { error: "Add an email for this realtor before creating a listing." as const };
-    const property = await tx.property.create({
-      data: {
-        clientId,
-        leadId: lead.id,
-        addressLine1,
-        city,
-        state: "FL",
-        zip,
-        propertyType,
-      },
+  let created: { id: string } | { error: string };
+  try {
+    created = await prisma.$transaction(async (tx) => {
+      const lead = await tx.lead.findFirst({ where: { id: input.leadId, deletedAt: null } });
+      if (!lead) return { error: "Choose a realtor from the CRM." as const };
+      const clientId = await clientIdForLead(tx, lead, normalizeEmail(input.email));
+      if (!clientId) return { error: "Add an email for this realtor before creating a listing." as const };
+      const property = await tx.property.create({
+        data: {
+          clientId,
+          leadId: lead.id,
+          addressLine1,
+          city,
+          state: "FL",
+          zip,
+          propertyType,
+        },
+      });
+      return { id: property.id };
     });
-    return { id: property.id };
-  });
+  } catch (error) {
+    const conflict = identityErrorMessage(error);
+    if (conflict) return { error: conflict };
+    throw error;
+  }
 
   if ("error" in created) return created;
   await writeAudit({
@@ -320,7 +303,9 @@ export async function updateListing(
     bathsHalf: bathsHalf.value,
     accessNotes: input.accessNotes.trim() || null,
   };
-  const saved = await prisma.$transaction(async (tx) => {
+  let saved: { clientId: string } | { error: string };
+  try {
+    saved = await prisma.$transaction(async (tx) => {
     let clientId = current.clientId;
     if (lead.clientId !== current.clientId || lead.id !== current.leadId) {
       const nextClientId = lead.clientId ?? (await clientIdForLead(tx, lead, null));
@@ -344,7 +329,12 @@ export async function updateListing(
     }
     await tx.property.update({ where: { id }, data: { ...data, clientId } });
     return { clientId };
-  });
+    });
+  } catch (error) {
+    const conflict = identityErrorMessage(error);
+    if (conflict) return { error: conflict };
+    throw error;
+  }
   if ("error" in saved) return saved;
   await writeAudit({
     actorId: actor.id,

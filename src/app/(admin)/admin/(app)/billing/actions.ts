@@ -41,7 +41,7 @@ export async function createGalleryAction(formData: FormData) {
   if ("error" in result && result.error) redirect(`/admin/listings?notice=${encodeURIComponent(result.error)}`);
   if ("id" in result) {
     const gallery = await prisma.gallery.findUnique({ where: { id: result.id }, select: { propertyId: true } });
-    redirect(gallery ? `/admin/listings/${gallery.propertyId}?photos=${Date.now()}#photos` : "/admin/listings");
+    redirect(gallery ? `/admin/listings/${gallery.propertyId}?tab=gallery` : "/admin/listings");
   }
 }
 
@@ -54,7 +54,7 @@ export async function registerUploadAction(galleryId: string, formData: FormData
     sizeBytes: Number(formData.get("size") ?? 0),
   });
   const gallery = await prisma.gallery.findUnique({ where: { id: galleryId }, select: { propertyId: true } });
-  redirect(gallery ? `/admin/listings/${gallery.propertyId}?photos=${Date.now()}#photos` : "/admin/listings");
+  redirect(gallery ? `/admin/listings/${gallery.propertyId}?tab=gallery` : "/admin/listings");
 }
 
 export async function publishGalleryAction(formData: FormData) {
@@ -62,7 +62,7 @@ export async function publishGalleryAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   await publishGallery(actor, id);
   const gallery = await prisma.gallery.findUnique({ where: { id }, select: { propertyId: true } });
-  redirect(gallery ? `/admin/listings/${gallery.propertyId}?photos=${Date.now()}#photos` : "/admin/listings");
+  redirect(gallery ? `/admin/listings/${gallery.propertyId}?tab=gallery` : "/admin/listings");
 }
 
 export async function trustedAction(formData: FormData) {

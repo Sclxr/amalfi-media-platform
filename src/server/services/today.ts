@@ -46,7 +46,7 @@ function coverSrc(propertyId: string, coverAssetId: string | null, photoId?: str
 
 export async function getToday(actor: Actor, now = new Date()) {
   const start = startOfEasternDay(now);
-  const [bookings, invoices, drafts, bareListings] = await Promise.all([
+  const [bookings, requests, invoices, drafts, bareListings] = await Promise.all([
     can(actor, "bookings.read")
       ? prisma.booking.findMany({
           where: {
@@ -70,6 +70,33 @@ export async function getToday(actor: Actor, now = new Date()) {
                     lead: { select: { firstName: true, lastName: true } },
                   },
                 },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    can(actor, "bookings.read")
+      ? prisma.booking.findMany({
+          where: {
+            cancelledAt: null,
+            status: "REQUESTED",
+            startAt: null,
+            order: { archivedAt: null, status: "REQUESTED", property: { archivedAt: null } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 6,
+          include: {
+            order: {
+              include: {
+                property: {
+                  select: {
+                    id: true,
+                    addressLine1: true,
+                    coverAssetId: true,
+                    lead: { select: { firstName: true, lastName: true } },
+                  },
+                },
+                client: { select: { firstName: true, lastName: true } },
               },
             },
           },
@@ -156,6 +183,16 @@ export async function getToday(actor: Actor, now = new Date()) {
     ];
   });
 
+  const pendingRequests = requests.map((booking) => {
+    const property = booking.order.property;
+    return {
+      id: booking.id,
+      address: property.addressLine1,
+      who: nameOf(property.lead ?? booking.order.client),
+      href: `/admin/listings/${property.id}?tab=overview`,
+    };
+  });
+
   const galleries: TodayGallery[] = [
     ...drafts.map((gallery) => ({
       id: gallery.id,
@@ -177,10 +214,11 @@ export async function getToday(actor: Actor, now = new Date()) {
 
   return {
     shoots,
+    requests: pendingRequests,
     unpaid,
     galleries,
     showMoney: can(actor, "billing.read"),
-    canMarkZelle: actor.role === "ADMIN",
+    canMarkZelle: can(actor, "billing.write"),
     newShootHref: "/admin/bookings/new",
     uploadHref: galleries[0]?.href ?? "/admin/listings",
   };

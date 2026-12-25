@@ -40,6 +40,8 @@ describe("permissions", () => {
     expect(can({ permissions: staff }, "crm.write")).toBe(true);
     expect(can({ permissions: staff }, "overview.revenue")).toBe(false);
     expect(can({ permissions: staff }, "billing.refund")).toBe(false);
+    expect(can({ permissions: staff }, "billing.write")).toBe(false);
+    expect(can({ permissions: applyOverrides(ROLE_PERMISSIONS.ADMIN, []) }, "billing.write")).toBe(true);
     expect(can({ permissions: staff }, "settings.manage")).toBe(false);
     expect(can({ permissions: staff }, "marketing.send")).toBe(false);
     expect(can({ permissions: staff }, "records.delete")).toBe(false);
