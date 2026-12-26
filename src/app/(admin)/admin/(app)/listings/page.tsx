@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { LISTING_STATUSES, listingStatusLabel } from "@/lib/listing";
 import { listingCardNote } from "@/lib/listing-next";
 import { can } from "@/lib/permissions";
+import { Pagination } from "@/components/data/pagination";
 import { getActor } from "@/server/auth/guards";
 import { listListings } from "@/server/services/listings";
 
@@ -18,7 +19,7 @@ export const metadata = { title: "Listings" };
 export default async function ListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; view?: string; notice?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; view?: string; queue?: string; page?: string; notice?: string }>;
 }) {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
@@ -31,7 +32,17 @@ export default async function ListingsPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Listings</h1>
-          <p className="mt-2 text-muted-foreground">One property record, shared with orders, galleries, and invoices.</p>
+          <p className="mt-2 text-muted-foreground">
+            {params.queue === "open"
+              ? "Open jobs. Each row opens the listing hub."
+              : params.queue === "requested"
+                ? "Requests that still need a schedule."
+                : params.queue === "photos"
+                  ? "Listings that still need photos."
+                  : params.queue === "ready"
+                    ? "Galleries with photos that are not sent yet."
+                    : "One property record for the shoot, gallery, and invoice."}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ArchiveView href="/admin/listings" view={params.view} />
@@ -44,6 +55,8 @@ export default async function ListingsPage({
       </div>
       {params.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{params.notice}</p> : null}
       <form className="grid gap-3 md:grid-cols-[1fr_220px_auto]" method="get">
+        {params.queue ? <input type="hidden" name="queue" value={params.queue} /> : null}
+        {params.view ? <input type="hidden" name="view" value={params.view} /> : null}
         <Input name="q" defaultValue={params.q ?? ""} placeholder="Search address or realtor" aria-label="Search listings" />
         <select
           name="status"
@@ -62,12 +75,12 @@ export default async function ListingsPage({
           Search
         </Button>
       </form>
-      {listings.length === 0 ? (
+      {listings.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">No listings match.</p>
       ) : (
         <SelectMode kind="listing" returnTo={returnTo} canArchive={can(actor, "orders.write")}>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {listings.map((listing) => {
+          {listings.items.map((listing) => {
             const note = listingCardNote({
               status: listing.status,
               shootDate: listing.shootDate,
@@ -135,6 +148,11 @@ export default async function ListingsPage({
         </div>
         </SelectMode>
       )}
+      <Pagination
+        pathname="/admin/listings"
+        params={{ q: params.q, status: params.status, view: params.view, queue: params.queue }}
+        result={listings}
+      />
     </div>
   );
 }

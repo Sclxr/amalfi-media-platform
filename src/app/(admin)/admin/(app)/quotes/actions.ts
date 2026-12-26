@@ -3,12 +3,18 @@
 import { getActor } from "@/server/auth/guards";
 import { markZellePaid, reverseZellePayment } from "@/server/services/billing";
 import { prisma } from "@/server/db/prisma";
-import { sendQuote } from "@/server/services/quotes";
+import { listQuoteChoices, sendQuote } from "@/server/services/quotes";
 
 export async function sendQuoteAction(invoiceId: string, note: string, to: string) {
   const actor = await getActor();
   if (!actor) return { error: "Sign in again." as const };
   return sendQuote(actor, invoiceId, note, to);
+}
+
+export async function searchQuoteChoicesAction(query: string) {
+  const actor = await getActor();
+  if (!actor) return [];
+  return listQuoteChoices(actor, { q: query });
 }
 
 export async function markTodayZelleAction(invoiceId: string, note: string) {

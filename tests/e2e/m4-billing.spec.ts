@@ -23,9 +23,11 @@ test("a gallery preview is watermarked and download stays locked until payment",
 
   await page.goto("/admin/billing");
   await expect(page.getByText("Checkout uses Stripe. Card numbers stay at Stripe.")).toBeVisible();
+  await page.getByLabel("Search billing").fill("INV-2026-0001");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: "INV-2026-0001" })).toBeVisible();
 
-  await page.goto("/admin/listings");
+  await page.goto("/admin/listings?q=1842%20Lake%20Conway%20Shore");
   await page.getByRole("link", { name: /1842 Lake Conway Shore/ }).click();
   await expect(page.getByRole("heading", { name: "1842 Lake Conway Shore" })).toBeVisible();
   await page.getByRole("tab", { name: "Gallery" }).click();

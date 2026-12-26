@@ -13,6 +13,7 @@ import { prisma } from "@/server/db/prisma";
 import { getEnv } from "@/server/env";
 import { canVoidInvoice } from "@/lib/invoice-void";
 import { writeAudit } from "@/server/audit";
+import { pageWindow, parsePage, parsePageSize, toPageResult, type PageResult } from "@/lib/pagination";
 
 export function billingStatus() {
   const env = getEnv();
@@ -23,12 +24,59 @@ export function billingStatus() {
   });
 }
 
-export async function listInvoices(actor: Actor) {
+export async function listInvoices(
+  actor: Actor,
+  query: { q?: string; status?: string; page?: string | number; pageSize?: string | number } = {},
+): Promise<
+  PageResult<{
+    id: string;
+    number: string;
+    status: string;
+    totalCents: number;
+    client: { firstName: string | null; lastName: string | null };
+    order: { id: string; property: { id: string; addressLine1: string } | null } | null;
+  }>
+> {
   if (!can(actor, "billing.read")) throw new Error("Forbidden");
-  return prisma.invoice.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { client: true, payments: true, order: { include: { property: { select: { addressLine1: true } } } } },
-  });
+  const q = query.q?.trim();
+  const status = query.status?.trim();
+  const where = {
+    ...(status === "unpaid"
+      ? { status: { in: ["OPEN", "PARTIALLY_PAID", "DRAFT"] as ("OPEN" | "PARTIALLY_PAID" | "DRAFT")[] } }
+      : status === "DRAFT" || status === "OPEN" || status === "PAID" || status === "VOID" || status === "PARTIALLY_PAID"
+        ? { status: status as "DRAFT" | "OPEN" | "PAID" | "VOID" | "PARTIALLY_PAID" }
+        : {}),
+    ...(q
+      ? {
+          OR: [
+            { number: { contains: q, mode: "insensitive" as const } },
+            { client: { firstName: { contains: q, mode: "insensitive" as const } } },
+            { client: { lastName: { contains: q, mode: "insensitive" as const } } },
+            { client: { email: { contains: q, mode: "insensitive" as const } } },
+            { order: { property: { addressLine1: { contains: q, mode: "insensitive" as const } } } },
+          ],
+        }
+      : {}),
+  };
+  const window = pageWindow(parsePage(query.page), parsePageSize(query.pageSize));
+  const [total, items] = await Promise.all([
+    prisma.invoice.count({ where }),
+    prisma.invoice.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: window.skip,
+      take: window.take,
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        totalCents: true,
+        client: { select: { firstName: true, lastName: true } },
+        order: { select: { id: true, property: { select: { id: true, addressLine1: true } } } },
+      },
+    }),
+  ]);
+  return toPageResult(items, total, window.page, window.pageSize);
 }
 
 export async function getInvoice(actor: Actor, id: string) {

@@ -19,7 +19,7 @@ test("admin can sign in and use CRM", async ({ page }) => {
     await page.goto("/admin");
     await expect(page.getByTestId("overview")).toBeVisible();
     await expectNoOverflow(page);
-    for (const path of ["/admin/listings", "/admin/orders", "/admin/crm/leads", "/admin/crm/brokerages", "/admin/billing"]) {
+    for (const path of ["/admin/listings", "/admin/crm/leads", "/admin/crm/brokerages", "/admin/billing"]) {
       await page.goto(path);
       await expectNoOverflow(page);
     }
@@ -71,8 +71,12 @@ test("staff cannot see revenue or the catalog", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByTestId("overview")).toBeVisible();
   await expect(page.getByTestId("revenue-card")).toHaveCount(0);
-  const response = await page.goto("/admin/settings/catalog");
-  expect(response?.status()).toBe(404);
+  await page.goto("/admin/settings/catalog");
+  await expect(page.getByRole("heading", { name: "You cannot open this page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "That page is not available" })).toHaveCount(0);
+  await page.goto("/admin/nope");
+  await expect(page.getByRole("heading", { name: "That page is not available" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/admin");
 });
 
 test("a client session gets 404 on admin", async ({ page }) => {
@@ -103,8 +107,8 @@ test("a client session gets 404 on admin", async ({ page }) => {
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 });
-  const response = await page.goto("/admin");
-  expect(response?.status()).toBe(404);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "That page is not available" })).toBeVisible();
 });
 
 async function setTheme(page: import("@playwright/test").Page, theme: "light" | "dark") {

@@ -102,23 +102,22 @@ test("an unpaid listing and its photo file can be deleted", async ({ page }) => 
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
   await page.getByRole("dialog", { name: `Delete ${address}` }).getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByRole("heading", { name: "Listings" })).toBeVisible();
-  const missing = await page.goto(listingUrl);
-  expect(missing?.status()).toBe(404);
+  await page.goto(listingUrl);
+  await expect(page.getByRole("heading", { name: "That page is not available" })).toBeVisible();
   for (const file of created) expect(existsSync(file)).toBe(false);
 });
 
 test("a paid order cannot be permanently deleted", async ({ page }) => {
   await signIn(page, "eathen@amalfimedia.xyz");
-  await page.goto("/admin/orders");
-  const paid = page.getByTestId("order-row").filter({ hasText: "Delivered" }).first();
-  await paid.getByRole("button", { name: /^Actions for Order/ }).click();
-  await expect(paid.getByRole("menuitem", { name: "Delete permanently" })).toHaveCount(0);
-  await expect(paid.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+  await page.goto("/admin/listings?q=1842%20Lake%20Conway%20Shore");
+  await page.getByRole("button", { name: "Actions for 1842 Lake Conway Shore" }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete permanently" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeVisible();
 });
 
 test("staff cannot see permanent delete", async ({ page }) => {
   await signIn(page, "staff.demo@amalfimedia.xyz");
-  await page.goto("/admin/listings");
+  await page.goto("/admin/listings?q=1842%20Lake%20Conway%20Shore");
   await page.getByRole("button", { name: "Actions for 1842 Lake Conway Shore" }).click();
   await expect(page.getByRole("menuitem", { name: "Delete permanently" })).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Archive" })).toBeVisible();

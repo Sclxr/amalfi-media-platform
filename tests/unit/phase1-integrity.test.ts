@@ -113,7 +113,7 @@ describe("phase 1 portal and today", () => {
     expect(property?.leadId).toBe(lead.id);
     const adminUser = await prisma.user.create({ data: { name: "Today", email: `${stamp}-admin@example.com`, role: "ADMIN" } });
     const today = await getToday(adminActor(adminUser));
-    expect(today.requests.some((row) => row.address === `${stamp} Request Rd`)).toBe(true);
+    expect(today.requests.items.some((row) => row.address === `${stamp} Request Rd`)).toBe(true);
   });
 });
 

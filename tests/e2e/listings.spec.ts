@@ -24,6 +24,8 @@ test("admin creates a listing from a realtor and finds it everywhere", async ({ 
 
   await page.goto("/admin/listings");
   await expect(page.getByRole("heading", { name: "Listings" })).toBeVisible();
+  await page.getByLabel("Search listings").fill("1842 Lake Conway Shore");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("heading", { name: "1842 Lake Conway Shore" })).toBeVisible();
   await expect(page.getByText("Jordan Hale").first()).toBeVisible();
   await page.getByLabel("Search listings").fill("Jordan");

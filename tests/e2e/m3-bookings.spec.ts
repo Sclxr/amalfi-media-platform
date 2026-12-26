@@ -30,16 +30,21 @@ test("a realtor can request a shoot and an admin can quote it", async ({ page })
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByTestId("overview")).toBeVisible();
-  await page.goto("/admin/orders");
-  await page.getByRole("link", { name: address }).click();
+  await page.goto(`/admin/listings?q=${encodeURIComponent(address)}`);
+  await page.getByRole("heading", { name: address }).click();
+  await expect(page).toHaveURL(/\/admin\/listings\//);
+  await page.getByRole("tab", { name: "Orders & Billing" }).click();
   await page.getByLabel("Price for Drone stills").fill("150.00");
   await page.getByRole("button", { name: "Save quote" }).click();
+  await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("button", { name: "Mark Quoted" }).click();
+  await page.getByRole("tab", { name: "Orders & Billing" }).click();
   await expect(page.getByText("Requested → Quoted")).toBeVisible();
 
   await page.goto("/admin/bookings/availability");
   await expect(page.getByText("Monday 09:00–17:00")).toBeVisible();
   await page.goto("/admin/orders/email");
+  await expect(page).toHaveURL(/\/admin\/marketing\/transactional/);
   await expect(page.getByText("development only previews transactional email.")).toBeVisible();
   await expect(page.getByText("1842 Lake Conway Shore, Orlando, FL").first()).toBeVisible();
 });

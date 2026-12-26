@@ -27,8 +27,52 @@ export async function listOrders(actor: Actor, view?: string) {
   return prisma.order.findMany({
     where: { archivedAt: view === "archived" ? { not: null } : null },
     orderBy: { updatedAt: "desc" },
-    include: { client: true, property: true, items: true, invoices: { include: { payments: true } } },
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      totalCents: true,
+      archivedAt: true,
+      property: { select: { id: true, addressLine1: true } },
+      client: { select: { firstName: true, lastName: true } },
+      invoices: {
+        select: {
+          amountPaidCents: true,
+          amountRefundedCents: true,
+          payments: { where: { status: "SUCCEEDED" }, select: { status: true }, take: 1 },
+        },
+      },
+    },
   });
+}
+
+export async function listInvoiceableOrders(actor: Actor) {
+  if (!can(actor, "orders.read")) throw new Error("Forbidden");
+  return prisma.order.findMany({
+    where: {
+      archivedAt: null,
+      invoices: { none: { status: { not: "VOID" } } },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 100,
+    select: { id: true, number: true, property: { select: { addressLine1: true } } },
+  });
+}
+
+export async function listingPathForOrder(actor: Actor, orderId: string) {
+  if (!can(actor, "orders.read")) throw new Error("Forbidden");
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      propertyId: true,
+      bookings: { select: { startAt: true }, take: 1, orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!order) return null;
+  const tab = order.status === "REQUESTED" || order.status === "QUOTED" || !order.bookings[0]?.startAt ? "bookings" : "billing";
+  return `/admin/listings/${order.propertyId}?tab=${tab}&shoot=${order.id}`;
 }
 
 export async function getOrder(actor: Actor, id: string) {

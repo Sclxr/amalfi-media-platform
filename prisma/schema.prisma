@@ -703,6 +703,7 @@ model Property {
   @@index([clientId])
   @@index([leadId])
   @@index([zip])
+  @@index([archivedAt])
 }
 
 model Order {
@@ -733,6 +734,7 @@ model Order {
 
   @@index([status, updatedAt])
   @@index([clientId, createdAt])
+  @@index([status, archivedAt])
 }
 
 model OrderItem {
@@ -820,6 +822,7 @@ model Invoice {
 
   @@index([clientId, status])
   @@index([status, dueAt])
+  @@index([status, createdAt])
 }
 
 model InvoiceLineItem {

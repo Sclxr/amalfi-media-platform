@@ -3,16 +3,28 @@ import { crumbTrail, startOfEasternDay } from "@/lib/crumbs";
 import { friendlyStatus } from "@/components/data/status-badge";
 
 describe("crumb trail", () => {
-  it("uses section names and hides record ids until a name is known", () => {
-    expect(crumbTrail("/admin/crm/leads", {})).toEqual(["Admin", "Realtors"]);
-    expect(crumbTrail("/admin/listings/seed-property-hale", {})).toEqual(["Admin", "Listings"]);
-    expect(crumbTrail("/admin/listings/seed-property-hale", { "seed-property-hale": "1842 Lake Conway Shore" })).toEqual([
-      "Admin",
-      "Listings",
-      "1842 Lake Conway Shore",
+  it("uses Today as the home crumb and keeps section links", () => {
+    expect(crumbTrail("/admin/crm/leads", {})).toEqual([
+      { label: "Today", href: "/admin" },
+      { label: "Realtors", href: "/admin/crm/leads" },
     ]);
-    expect(crumbTrail("/admin/billing", {})).toEqual(["Admin", "Money"]);
-    expect(crumbTrail("/admin/bookings", {})).toEqual(["Admin", "Shoots"]);
+    expect(crumbTrail("/admin/listings/seed-property-hale", {})).toEqual([
+      { label: "Today", href: "/admin" },
+      { label: "Listings", href: "/admin/listings" },
+    ]);
+    expect(crumbTrail("/admin/listings/seed-property-hale", { "seed-property-hale": "1842 Lake Conway Shore" })).toEqual([
+      { label: "Today", href: "/admin" },
+      { label: "Listings", href: "/admin/listings" },
+      { label: "1842 Lake Conway Shore", href: "/admin/listings/seed-property-hale" },
+    ]);
+    expect(crumbTrail("/admin/billing", {})).toEqual([
+      { label: "Today", href: "/admin" },
+      { label: "Money", href: "/admin/billing" },
+    ]);
+    expect(crumbTrail("/admin/bookings", {})).toEqual([
+      { label: "Today", href: "/admin" },
+      { label: "Shoots", href: "/admin/bookings" },
+    ]);
   });
 });
 

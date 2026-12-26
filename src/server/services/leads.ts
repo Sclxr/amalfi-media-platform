@@ -1,8 +1,9 @@
 import "server-only";
-import type { LeadStatus } from "@prisma/client";
+import type { LeadStatus, Prisma } from "@prisma/client";
 import type { Actor } from "@/lib/actor";
 import { dateInputToUtc } from "@/lib/dates";
 import { can } from "@/lib/permissions";
+import { pageWindow, parsePage, parsePageSize, toPageResult, type PageResult } from "@/lib/pagination";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { LEAD_STATUSES, storedLeadEmail, type LeadFormValues } from "@/schemas/lead";
 import { prisma } from "@/server/db/prisma";
@@ -38,34 +39,59 @@ function isLeadStatus(value: string | undefined): value is LeadStatus {
   return !!value && (LEAD_STATUSES as readonly string[]).includes(value);
 }
 
-export async function listLeads(actor: Actor, query: { q?: string; status?: string; brokerageId?: string; view?: string }) {
+const leadListInclude = {
+  brokerage: { select: { id: true, name: true } },
+  source: { select: { id: true, name: true } },
+  owner: { select: { id: true, name: true } },
+  _count: { select: { properties: true } },
+  emails: { where: { sentAt: { not: null } }, select: { id: true }, take: 1 },
+  client: {
+    select: {
+      invoices: {
+        select: {
+          amountPaidCents: true,
+          amountRefundedCents: true,
+          payments: { where: { status: "SUCCEEDED" as const }, select: { status: true }, take: 1 },
+        },
+      },
+    },
+  },
+} as const;
+
+export type LeadListItem = Prisma.LeadGetPayload<{ include: typeof leadListInclude }>;
+
+export async function listLeads(
+  actor: Actor,
+  query: { q?: string; status?: string; brokerageId?: string; view?: string; page?: string | number; pageSize?: string | number },
+): Promise<PageResult<LeadListItem>> {
   if (!can(actor, "crm.read")) throw new Error("Forbidden");
   const q = query.q?.trim();
-  return prisma.lead.findMany({
-    where: {
-      deletedAt: query.view === "archived" ? { not: null } : null,
-      status: isLeadStatus(query.status) ? query.status : undefined,
-      brokerageId: query.brokerageId || undefined,
-      OR: q
-        ? [
-            { firstName: { contains: q, mode: "insensitive" } },
-            { lastName: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
-            { phone: { contains: q, mode: "insensitive" } },
-            { city: { contains: q, mode: "insensitive" } },
-          ]
-        : undefined,
-    },
-    include: {
-      brokerage: true,
-      source: true,
-      owner: true,
-      _count: { select: { properties: true } },
-      emails: { where: { sentAt: { not: null } }, select: { id: true }, take: 1 },
-      client: { include: { invoices: { include: { payments: { select: { status: true } } } } } },
-    },
-    orderBy: [{ updatedAt: "desc" }],
-  });
+  const where = {
+    deletedAt: query.view === "archived" ? { not: null } : null,
+    status: isLeadStatus(query.status) ? query.status : undefined,
+    brokerageId: query.brokerageId || undefined,
+    OR: q
+      ? [
+          { firstName: { contains: q, mode: "insensitive" as const } },
+          { lastName: { contains: q, mode: "insensitive" as const } },
+          { email: { contains: q, mode: "insensitive" as const } },
+          { phone: { contains: q, mode: "insensitive" as const } },
+          { city: { contains: q, mode: "insensitive" as const } },
+        ]
+      : undefined,
+  };
+  const window = pageWindow(parsePage(query.page), parsePageSize(query.pageSize));
+  const [total, items] = await Promise.all([
+    prisma.lead.count({ where }),
+    prisma.lead.findMany({
+      where,
+      include: leadListInclude,
+      orderBy: [{ updatedAt: "desc" }],
+      skip: window.skip,
+      take: window.take,
+    }),
+  ]);
+  return toPageResult(items, total, window.page, window.pageSize);
 }
 
 export async function getLead(actor: Actor, id: string) {

@@ -1,26 +1,10 @@
 import "server-only";
 import type { Actor } from "@/lib/actor";
+import { calendarRange } from "@/lib/calendar";
 import { can } from "@/lib/permissions";
-import { BUSINESS_TIME_ZONE, zonedParts } from "@/lib/scheduling";
 import { prisma } from "@/server/db/prisma";
 
-function addDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next;
-}
-
-export function calendarRange(view: string, anchor: Date) {
-  const parts = zonedParts(anchor, BUSINESS_TIME_ZONE);
-  const start = new Date(`${parts.date}T00:00:00.000Z`);
-  if (view === "day") return { start, end: addDays(start, 1), label: parts.date };
-  if (view === "month") {
-    const monthStart = new Date(`${parts.date.slice(0, 8)}01T00:00:00.000Z`);
-    return { start: monthStart, end: addDays(monthStart, 32), label: parts.date.slice(0, 7) };
-  }
-  const weekStart = addDays(start, -parts.weekday);
-  return { start: weekStart, end: addDays(weekStart, 7), label: `${zonedParts(weekStart).date} week` };
-}
+export { calendarRange };
 
 export async function listCalendar(actor: Actor, view: string, anchor: Date) {
   if (!can(actor, "bookings.read")) throw new Error("Forbidden");
@@ -37,7 +21,23 @@ export async function listCalendar(actor: Actor, view: string, anchor: Date) {
         { order: { archivedAt: null, property: { archivedAt: null } } },
       ],
     },
-    include: { order: { include: { property: true, client: true } } },
+    select: {
+      id: true,
+      startAt: true,
+      orderId: true,
+      order: {
+        select: {
+          property: {
+            select: {
+              id: true,
+              addressLine1: true,
+              lead: { select: { firstName: true, lastName: true } },
+            },
+          },
+          client: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
     orderBy: { startAt: "asc" },
   });
   return { range, bookings };

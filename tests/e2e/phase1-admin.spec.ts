@@ -30,7 +30,7 @@ test("phase 1 admin workflows stay on the listing and hide unavailable send", as
   await expect(page.getByLabel("Street address")).toHaveValue(address);
   await page.screenshot({ path: `${shots}/phase1-new-shoot-prefill.png`, fullPage: true });
 
-  await page.goto("/admin/billing");
+  await page.goto("/admin/billing?q=INV-2026-0001");
   await page.getByRole("link", { name: "INV-2026-0001" }).click();
   await expect(page.getByRole("button", { name: "Pay with Stripe" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open listing billing" })).toBeVisible();

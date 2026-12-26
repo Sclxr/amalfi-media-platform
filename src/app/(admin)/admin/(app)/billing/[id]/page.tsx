@@ -32,6 +32,27 @@ export default async function InvoiceDetailPage({
       <p className="text-sm text-muted-foreground">
         {invoice.client.firstName} {invoice.client.lastName} · {formatCents(invoice.totalCents)} · {invoice.status}
       </p>
+      <div className="flex flex-wrap gap-4 text-sm">
+        {invoice.order?.property ? (
+          <Link className="text-primary" href={`/admin/listings/${invoice.order.property.id}?tab=billing`}>
+            Open listing
+          </Link>
+        ) : null}
+        {invoice.order?.property?.leadId ? (
+          <Link className="text-primary" href={`/admin/crm/leads/${invoice.order.property.leadId}`}>
+            Open realtor
+          </Link>
+        ) : (
+          <Link className="text-primary" href="/admin/clients">
+            {invoice.client.firstName} {invoice.client.lastName}
+          </Link>
+        )}
+        {invoice.order ? (
+          <Link className="text-primary" href={`/admin/listings/${invoice.order.propertyId}?tab=billing&shoot=${invoice.order.id}`}>
+            Order {invoice.order.number}
+          </Link>
+        ) : null}
+      </div>
       {query.notice ? <p className="text-sm">{query.notice}</p> : null}
       {!stripe.configured ? <p className="text-sm">Stripe is not configured.</p> : null}
       <Card>
