@@ -68,5 +68,6 @@ export async function publishGalleryAction(formData: FormData) {
 export async function trustedAction(formData: FormData) {
   const actor = await actorOr("/admin/login");
   await setTrustedDownloads(actor, String(formData.get("clientId") ?? ""), formData.get("allow") === "on");
-  redirect("/admin/clients");
+  const returnTo = String(formData.get("returnTo") ?? "");
+  redirect(returnTo.startsWith("/admin/clients") ? returnTo : "/admin/clients");
 }

@@ -7,10 +7,20 @@ import { writeAudit } from "@/server/audit";
 
 const ACTIVITY_TYPES = ["NOTE", "CALL", "EMAIL_SENT", "EMAIL_RECEIVED", "MEETING"] as const;
 
-export async function listFollowUpQueue(actor: Actor) {
+export type TaskScope = { owner?: string };
+
+function taskOwnerWhere(actor: Actor, scope?: TaskScope) {
+  if (actor.role !== "ADMIN") return { userId: actor.id };
+  if (!scope?.owner || scope.owner === "mine") return { userId: actor.id };
+  if (scope.owner === "all") return {};
+  return { userId: scope.owner };
+}
+
+export async function listFollowUpQueue(actor: Actor, scope?: TaskScope) {
   if (!can(actor, "crm.read")) throw new Error("Forbidden");
   const horizon = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const [leads, tasks] = await Promise.all([
+  const ownerWhere = taskOwnerWhere(actor, scope);
+  const [leads, tasks, owners] = await Promise.all([
     prisma.lead.findMany({
       where: {
         deletedAt: null,
@@ -21,12 +31,54 @@ export async function listFollowUpQueue(actor: Actor) {
       orderBy: { nextFollowUpAt: "asc" },
     }),
     prisma.reminder.findMany({
-      where: { completedAt: null },
+      where: { completedAt: null, ...ownerWhere },
       include: { lead: true, user: true },
       orderBy: { dueAt: "asc" },
     }),
+    actor.role === "ADMIN"
+      ? prisma.user.findMany({
+          where: { role: { in: ["ADMIN", "STAFF"] }, disabledAt: null },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, email: true },
+        })
+      : Promise.resolve([]),
   ]);
-  return { leads, tasks };
+  return { leads, tasks, owners, scope: actor.role === "ADMIN" ? (scope?.owner ?? "mine") : "mine" };
+}
+
+export async function listDueFollowUps(actor: Actor, now = new Date()) {
+  if (!can(actor, "crm.read")) throw new Error("Forbidden");
+  const end = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const ownerWhere = actor.role === "ADMIN" ? {} : { userId: actor.id };
+  const [leads, tasks] = await Promise.all([
+    prisma.lead.findMany({
+      where: {
+        deletedAt: null,
+        nextFollowUpAt: { lte: end },
+        status: { notIn: ["DO_NOT_CONTACT", "LOST", "CONVERTED"] },
+      },
+      include: { brokerage: true, owner: true },
+      orderBy: { nextFollowUpAt: "asc" },
+      take: 8,
+    }),
+    prisma.reminder.findMany({
+      where: { completedAt: null, dueAt: { lte: end }, ...ownerWhere },
+      include: { lead: true, user: true },
+      orderBy: { dueAt: "asc" },
+      take: 8,
+    }),
+  ]);
+  const leadCount = await prisma.lead.count({
+    where: {
+      deletedAt: null,
+      nextFollowUpAt: { lte: end },
+      status: { notIn: ["DO_NOT_CONTACT", "LOST", "CONVERTED"] },
+    },
+  });
+  const taskCount = await prisma.reminder.count({
+    where: { completedAt: null, dueAt: { lte: end }, ...ownerWhere },
+  });
+  return { leads, tasks, count: leadCount + taskCount };
 }
 
 export async function logLeadActivity(
@@ -78,6 +130,7 @@ export async function completeTask(actor: Actor, id: string) {
   if (!can(actor, "crm.write")) throw new Error("Forbidden");
   const task = await prisma.reminder.findUnique({ where: { id } });
   if (!task) return { error: "That task was not found." as const };
+  if (actor.role !== "ADMIN" && task.userId !== actor.id) return { error: "That task belongs to someone else." as const };
   await prisma.reminder.update({ where: { id }, data: { completedAt: new Date() } });
   await writeAudit({
     actorId: actor.id,

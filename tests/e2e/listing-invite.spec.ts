@@ -42,8 +42,8 @@ test("an admin can copy an invite and a new account claims that gallery", async 
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
 
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await page.getByLabel("Gallery file").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Upload photos" }).click();
   await expect(page.getByRole("button", { name: "front.png", exact: true })).toBeVisible({ timeout: 20_000 });
@@ -60,6 +60,14 @@ test("an admin can copy an invite and a new account claims that gallery", async 
   await expect(page.getByLabel("Invite link")).toBeVisible();
   const inviteUrl = await page.getByLabel("Invite link").inputValue();
   expect(inviteUrl).toContain("/portal/invite?token=");
+  await page.getByRole("tab", { name: "Gallery" }).click();
+  await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByText("Published for the client.")).toBeVisible();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Copy invite link" }).click();
+  await expect(page.getByLabel("Invite link")).toHaveValue(inviteUrl);
   await page.screenshot({ path: `${shots}/listing-invite-desktop-light.png`, fullPage: true });
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);

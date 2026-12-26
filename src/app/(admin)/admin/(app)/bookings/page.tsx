@@ -95,6 +95,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                 </Link>
                 <p className="text-muted-foreground">
                   {booking.startAt ? formatDateTime(booking.startAt) : "Preferred date, not scheduled"} · {realtorName(booking)}
+                  {booking.photographer ? ` · ${booking.photographer.name}` : " · No photographer assigned"}
                 </p>
               </div>
             </div>

@@ -31,6 +31,7 @@ import { AskConfirm } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GALLERY_PHOTO_ONLY_COPY } from "@/lib/gallery-media";
 import { movePhotoOrder } from "@/lib/listing";
 import { putSignedPhoto } from "@/lib/upload-photo";
 import { cn } from "@/lib/utils";
@@ -171,15 +172,15 @@ export function GalleryManager({
   if (!orderId && !cancelled) {
     return (
       <div className="rounded-md border border-dashed border-border px-4 py-10 text-center">
-        <p className="text-sm text-muted-foreground">No shoot yet. Photos stay with an order so jobs do not mix.</p>
+        <p className="text-sm text-muted-foreground">No shoot yet. Photos stay with a media-only order so jobs do not mix. {GALLERY_PHOTO_ONLY_COPY}</p>
         {canWrite ? (
           <div className="mt-4">
             <AskConfirm
-              title="Create an order"
-              body="This listing has no order. Create one for these photos?"
-              confirmLabel="Create order"
+              title="Create a media-only order"
+              body="This listing has no order. Create a media-only order for these photos? It will not enter shoot scheduling."
+              confirmLabel="Create media-only order"
               onConfirm={() => createListingOrderAction(propertyId)}
-              trigger={<Button type="button">Create an order for these photos</Button>}
+              trigger={<Button type="button">Create a media-only order for these photos</Button>}
             />
           </div>
         ) : null}
@@ -192,6 +193,7 @@ export function GalleryManager({
       {cancelled ? <p className="text-sm text-muted-foreground">This shoot was cancelled. Choose another shoot to add photos.</p> : null}
       {canWrite && !cancelled ? (
         <div id="upload" className="min-w-0 space-y-3 rounded-2xl border border-border p-4">
+          <p className="text-sm text-muted-foreground">{GALLERY_PHOTO_ONLY_COPY}</p>
           <label className="relative flex min-h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground">
             Choose photos
             <input ref={inputRef} id="gallery-file" type="file" accept="image/*" multiple aria-label="Gallery file" className="absolute inset-0 cursor-pointer opacity-0" />

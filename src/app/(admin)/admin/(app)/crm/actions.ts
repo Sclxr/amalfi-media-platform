@@ -2,11 +2,18 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { brokerageFormSchema } from "@/schemas/brokerage";
-import { areaUpdateSchema, packageUpdateSchema, serviceUpdateSchema } from "@/schemas/catalog";
+import {
+  areaCreateSchema,
+  areaUpdateSchema,
+  packageCreateSchema,
+  packageUpdateSchema,
+  serviceCreateSchema,
+  serviceUpdateSchema,
+} from "@/schemas/catalog";
 import { leadFormSchema, leadNoteSchema } from "@/schemas/lead";
 import { getActor } from "@/server/auth/guards";
 import { createBrokerage, updateBrokerage } from "@/server/services/brokerages";
-import { updatePackage, updateService, updateServiceArea } from "@/server/services/catalog";
+import { createPackage, createService, createServiceArea, updatePackage, updateService, updateServiceArea } from "@/server/services/catalog";
 import { addLeadNote, createLead, updateLead } from "@/server/services/leads";
 
 export type ActionState = { error?: string };
@@ -76,6 +83,33 @@ export async function updateBrokerageAction(id: string, _prev: ActionState, form
   if ("duplicateOf" in result) redirect(`/admin/crm/brokerages/${result.duplicateOf}?notice=duplicate`);
   if ("error" in result) return { error: result.error };
   redirect(`/admin/crm/brokerages/${id}`);
+}
+
+export async function createPackageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await actorOrLogin();
+  const parsed = packageCreateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const result = await createPackage(actor, parsed.data);
+  if ("error" in result) return { error: result.error };
+  redirect("/admin/settings/catalog");
+}
+
+export async function createServiceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await actorOrLogin();
+  const parsed = serviceCreateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const result = await createService(actor, parsed.data);
+  if ("error" in result) return { error: result.error };
+  redirect("/admin/settings/catalog");
+}
+
+export async function createAreaAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await actorOrLogin();
+  const parsed = areaCreateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const result = await createServiceArea(actor, parsed.data);
+  if ("error" in result) return { error: result.error };
+  redirect("/admin/settings/catalog");
 }
 
 export async function updatePackageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

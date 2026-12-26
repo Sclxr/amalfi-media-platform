@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createListingInvoiceAction, listingQuoteAction, listingStatusAction, markZellePaidAction, rescheduleListingBookingAction, reverseZellePaymentAction, voidListingInvoiceAction } from "@/app/(admin)/admin/(app)/listings/actions";
+import { assignPhotographerAction, createListingInvoiceAction, listingQuoteAction, listingStatusAction, markZellePaidAction, rescheduleListingBookingAction, reverseZellePaymentAction, voidListingInvoiceAction } from "@/app/(admin)/admin/(app)/listings/actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { GalleryManager } from "@/components/listings/gallery-manager";
 import { ListingActions } from "@/components/listings/listing-actions";
@@ -26,6 +26,7 @@ import { getActor } from "@/server/auth/guards";
 import { billingStatus } from "@/server/services/billing";
 import { listActivePackages } from "@/server/services/catalog";
 import { getListing, listRealtorOptions } from "@/server/services/listings";
+import { listPhotographers } from "@/server/services/staff";
 import { quoteChoiceForProperty } from "@/server/services/quotes";
 
 export const metadata = { title: "Listing" };
@@ -66,6 +67,7 @@ export default async function ListingDetailPage({
   const stripe = billingStatus();
   const realtors = canEdit ? await listRealtorOptions(actor) : [];
   const packages = canEdit ? await listActivePackages(actor) : [];
+  const photographers = can(actor, "bookings.write") ? await listPhotographers(actor) : [];
   const active = pickUploadOrder(property.orders);
   const shoot = property.orders.find((order) => order.id === query.shoot) ?? active ?? property.orders[0] ?? null;
   const shootGalleries = shoot ? property.galleries.filter((gallery) => gallery.orderId === shoot.id) : [];
@@ -240,7 +242,7 @@ export default async function ListingDetailPage({
                     <Link className="text-primary" href={`/admin/listings/${property.id}?tab=billing&shoot=${current.id}`}>
                       Order {current.number}
                     </Link>{" "}
-                    · {adminOrderLabel(current.status)}
+                    · {current.isMediaOnly ? "Media-only order" : adminOrderLabel(current.status)}
                     {canSeeMoney ? ` · ${formatCents(current.totalCents)}` : ""}
                   </p>
                   <p>Shoot date: {card.shootDate ? formatDateTime(card.shootDate) : "Not scheduled"}</p>
@@ -340,7 +342,7 @@ export default async function ListingDetailPage({
                     shoot?.id === order.id ? "border-primary bg-primary/10" : "border-border text-muted-foreground",
                   )}
                 >
-                  Order {order.number} · {adminOrderLabel(order.status)}
+                  Order {order.number} · {order.isMediaOnly ? "Media-only" : adminOrderLabel(order.status)}
                 </Link>
               ))}
             </div>
@@ -390,6 +392,30 @@ export default async function ListingDetailPage({
                 <CardContent className="space-y-3 text-sm">
                   <p>{booking.startAt ? formatDateTime(booking.startAt) : "Not scheduled"}</p>
                   <p>{booking.photographer ? booking.photographer.name : "No photographer assigned"}</p>
+                  {can(actor, "bookings.write") && !order.isMediaOnly ? (
+                    <form action={assignPhotographerAction.bind(null, property.id)} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="bookingId" value={booking.id} />
+                      <label className="text-sm">
+                        Photographer
+                        <select
+                          name="photographerId"
+                          defaultValue={booking.photographerId ?? ""}
+                          aria-label={`Photographer for order ${order.number}`}
+                          className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base"
+                        >
+                          <option value="">Unassigned</option>
+                          {photographers.map((person) => (
+                            <option key={person.id} value={person.id}>
+                              {person.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <Button type="submit" variant="secondary" size="sm">
+                        Save photographer
+                      </Button>
+                    </form>
+                  ) : null}
                   {canEdit && booking.startAt ? (
                     <form action={rescheduleListingBookingAction.bind(null, property.id)} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="bookingId" value={booking.id} />
@@ -446,7 +472,7 @@ export default async function ListingDetailPage({
                     ) : (
                       <>Order {order.number}</>
                     )}{" "}
-                    · {adminOrderLabel(order.status)}
+                    · {order.isMediaOnly ? "Media-only order" : adminOrderLabel(order.status)}
                     {canSeeMoney ? ` · ${formatCents(order.totalCents)}` : ""}
                     {order.collection === "AWAITING_ZELLE" ? " · Awaiting Zelle" : ""}
                     {order.cardFeeCents > 0 && canSeeMoney ? ` · card fee ${formatCents(order.cardFeeCents)}` : ""}

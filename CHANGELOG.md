@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 — 2026-12-26
+
+### Added
+
+- Availability hours and blackouts can be edited and deleted. Catalog can create packages, add-ons, and travel zones. A listing can assign a photographer, and Shoots shows that name. Staff and audit pages are permission-gated. Clients have a detail record. Due follow-ups appear on Today. Photos-only jobs are media-only orders. Editing can move to ready for delivery. Republish reuses an unused invite. Gallery uploads stay photo-only. Campaigns can be cancelled. Tasks default to the signed-in user.
+
 ## 0.28.0 — 2026-12-26
 
 ### Changed

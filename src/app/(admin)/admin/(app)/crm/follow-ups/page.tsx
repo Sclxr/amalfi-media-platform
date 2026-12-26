@@ -10,10 +10,11 @@ import { listFollowUpQueue } from "@/server/services/outreach";
 
 export const metadata = { title: "Follow-ups" };
 
-export default async function FollowUpsPage() {
+export default async function FollowUpsPage({ searchParams }: { searchParams: Promise<{ owner?: string }> }) {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
-  const { leads, tasks } = await listFollowUpQueue(actor);
+  const params = await searchParams;
+  const { leads, tasks, owners, scope } = await listFollowUpQueue(actor, { owner: params.owner });
   return (
     <div className="space-y-6">
       <div>
@@ -46,6 +47,27 @@ export default async function FollowUpsPage() {
           <CardTitle>Tasks</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {actor.role === "ADMIN" ? (
+            <form method="get" className="flex flex-wrap items-end gap-3">
+              <label className="text-sm">
+                Show
+                <select name="owner" defaultValue={scope} aria-label="Task owner filter" className="mt-1 block h-12 rounded-xl border border-border bg-card px-3">
+                  <option value="mine">My tasks</option>
+                  <option value="all">All users</option>
+                  {owners.map((owner) => (
+                    <option key={owner.id} value={owner.id}>
+                      {owner.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button type="submit" variant="secondary">
+                Filter
+              </Button>
+            </form>
+          ) : (
+            <p className="text-sm text-muted-foreground">Showing my tasks.</p>
+          )}
           {tasks.length === 0 ? <p className="text-sm text-muted-foreground">No open tasks.</p> : null}
           {tasks.map((task) => (
             <form key={task.id} action={completeTaskAction} className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -54,6 +76,7 @@ export default async function FollowUpsPage() {
                 <p className="text-muted-foreground">
                   {formatDate(task.dueAt)}
                   {task.lead ? ` · ${task.lead.firstName} ${task.lead.lastName}` : ""}
+                  {` · ${task.user.name}`}
                 </p>
               </div>
               <input type="hidden" name="id" value={task.id} />

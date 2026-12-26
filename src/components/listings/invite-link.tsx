@@ -12,12 +12,12 @@ export function InviteLink({ propertyId, copyOnly = false }: { propertyId: strin
   const [status, setStatus] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function create() {
+  function create(forceNew = false) {
     setError(null);
     setStatus(null);
     setCopied(false);
     startTransition(async () => {
-      const result = await createListingInviteAction(propertyId);
+      const result = await createListingInviteAction(propertyId, forceNew);
       if ("error" in result && result.error) {
         setUrl(null);
         setError(result.error);
@@ -65,8 +65,11 @@ export function InviteLink({ propertyId, copyOnly = false }: { propertyId: strin
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={copyOnly ? copy : create} disabled={pending}>
+        <Button type="button" variant="secondary" size="sm" onClick={copyOnly ? copy : () => create(false)} disabled={pending}>
           {pending ? "Working…" : copyOnly ? (copied ? "Copied" : "Copy invite link") : "Create invite link"}
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => create(true)} disabled={pending}>
+          {pending ? "Working…" : "Generate new invite"}
         </Button>
         {copyOnly ? null : (
           <Button type="button" variant="secondary" size="sm" onClick={send} disabled={pending}>
@@ -84,7 +87,7 @@ export function InviteLink({ propertyId, copyOnly = false }: { propertyId: strin
           <Button type="button" variant="secondary" size="sm" onClick={copy}>
             {copied ? "Copied" : "Copy invite link"}
           </Button>
-          <p className="text-muted-foreground">This link works once and expires in 7 days. A new link replaces the previous one.</p>
+          <p className="text-muted-foreground">This link works once and expires in 7 days. Publishing again reuses an unused link. Generate new invite replaces it.</p>
         </div>
       ) : null}
       {error ? <p className="text-destructive">{error}</p> : null}

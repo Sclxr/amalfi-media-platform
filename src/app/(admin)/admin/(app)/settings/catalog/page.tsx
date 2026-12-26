@@ -1,8 +1,15 @@
 import { forbidden, redirect } from "next/navigation";
-import { AreaEditor, PackageEditor, ServiceEditor } from "@/components/forms/catalog-forms";
+import { AreaCreateForm, AreaEditor, PackageCreateForm, PackageEditor, ServiceCreateForm, ServiceEditor } from "@/components/forms/catalog-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { can } from "@/lib/permissions";
-import { updateAreaAction, updatePackageAction, updateServiceAction } from "@/app/(admin)/admin/(app)/crm/actions";
+import {
+  createAreaAction,
+  createPackageAction,
+  createServiceAction,
+  updateAreaAction,
+  updatePackageAction,
+  updateServiceAction,
+} from "@/app/(admin)/admin/(app)/crm/actions";
 import { getActor } from "@/server/auth/guards";
 import { getCatalog } from "@/server/services/catalog";
 
@@ -29,6 +36,7 @@ export default async function CatalogPage() {
           {catalog.packages.map((item) => (
             <PackageEditor key={item.id} action={updatePackageAction} item={item} />
           ))}
+          <PackageCreateForm action={createPackageAction} />
         </CardContent>
       </Card>
       <Card>
@@ -39,6 +47,7 @@ export default async function CatalogPage() {
           {catalog.services.map((item) => (
             <ServiceEditor key={item.id} action={updateServiceAction} item={item} />
           ))}
+          <ServiceCreateForm action={createServiceAction} />
         </CardContent>
       </Card>
       <Card>
@@ -49,6 +58,7 @@ export default async function CatalogPage() {
           {catalog.areas.map((item) => (
             <AreaEditor key={item.id} action={updateAreaAction} item={item} />
           ))}
+          <AreaCreateForm action={createAreaAction} />
         </CardContent>
       </Card>
     </div>

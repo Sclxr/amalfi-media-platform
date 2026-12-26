@@ -509,6 +509,8 @@ model ListingInvite {
   clientId    String
   propertyId  String
   tokenHash   String    @unique
+  /// AES-GCM ciphertext of the invite token so a republish can reuse the same unused link.
+  tokenCipher String?
   expiresAt   DateTime
   usedAt      DateTime?
   createdById String?   @db.Uuid
@@ -721,6 +723,8 @@ model Order {
   preferredDate  DateTime?   @db.Date
   instructions   String?
   internalNotes  String?
+  /// Photos-only jobs. These never enter shoot scheduling queues.
+  isMediaOnly    Boolean     @default(false)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   archivedAt     DateTime?
@@ -735,6 +739,7 @@ model Order {
   @@index([status, updatedAt])
   @@index([clientId, createdAt])
   @@index([status, archivedAt])
+  @@index([isMediaOnly, status])
 }
 
 model OrderItem {

@@ -180,6 +180,52 @@ export default async function TodayPage() {
           <GalleryRows queue={today.galleries} empty="Every gallery with photos has already been sent." />
         </section>
       </div>
+      {today.followUps.count > 0 ? (
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="due-follow-ups">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="due-follow-ups" className="text-lg font-semibold tracking-tight">
+              Due follow-ups
+              <span className="ml-2 text-sm font-medium text-muted-foreground">{today.followUps.count}</span>
+            </h2>
+            <Link href="/admin/crm/follow-ups" className="text-sm font-medium text-gold">
+              View all
+            </Link>
+          </div>
+          <div className="mt-2">
+            {today.followUps.tasks.map((task) => (
+              <Link
+                key={task.id}
+                href={task.leadId ? `/admin/crm/leads/${task.leadId}` : "/admin/crm/follow-ups"}
+                className="flex min-w-0 items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium leading-5">{task.note}</span>
+                  <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                    {task.lead ? `${task.lead.firstName ?? ""} ${task.lead.lastName ?? ""}`.trim() : "Task"} · {task.user.name}
+                    {task.dueAt.getTime() < now.getTime() ? " · overdue" : " · due today"}
+                  </span>
+                </span>
+              </Link>
+            ))}
+            {today.followUps.leads.map((lead) => (
+              <Link
+                key={lead.id}
+                href={`/admin/crm/leads/${lead.id}`}
+                className="flex min-w-0 items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium leading-5">
+                    {`${lead.firstName ?? ""} ${lead.lastName ?? ""}`.trim() || "Realtor"}
+                  </span>
+                  <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                    Realtor follow-up{lead.nextFollowUpAt && lead.nextFollowUpAt.getTime() < now.getTime() ? " · overdue" : " · due"}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="needs-photos">
         <QueueHeader id="needs-photos" title="Needs photos" queue={today.needsPhotos} />
         <GalleryRows queue={today.needsPhotos} empty="Every listing already has photos." />

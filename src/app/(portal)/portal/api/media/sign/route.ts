@@ -4,6 +4,7 @@ import { getEnv } from "@/server/env";
 import { signMediaToken } from "@/lib/media-sign";
 import { formatMegabytes } from "@/lib/media-limit";
 import { can } from "@/lib/permissions";
+import { isGalleryPhoto } from "@/lib/gallery-media";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
@@ -27,6 +28,9 @@ export async function POST(request: Request) {
   }
   const body = (await request.json()) as { filename?: string };
   const filename = safeFileName(body.filename ?? "upload.bin");
+  if (!isGalleryPhoto({ fileName: filename, mimeType: "" })) {
+    return Response.json({ error: "Gallery uploads are photos only. Video and document files are not available yet." }, { status: 400 });
+  }
   const key = `uploads/${randomUUID()}/${filename}`;
   const expiresAt = Date.now() + TEN_MINUTES;
   const uploadToken = signMediaToken({ purpose: "upload", key, expiresAt }, env.ENCRYPTION_KEY);

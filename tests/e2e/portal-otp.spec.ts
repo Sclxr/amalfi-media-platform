@@ -106,8 +106,8 @@ test("an invite code attaches the existing client and does not create another", 
   await page.getByRole("button", { name: "Create listing" }).click();
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await page.getByLabel("Gallery file").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Upload photos" }).click();
   await expect(page.getByRole("button", { name: "front.png", exact: true })).toBeVisible({ timeout: 20_000 });

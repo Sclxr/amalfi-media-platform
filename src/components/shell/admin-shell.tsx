@@ -65,6 +65,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/admin/bookings/availability", label: "Availability", icon: Calendar },
       { href: "/admin/marketing", label: "Marketing", icon: Megaphone },
       { href: "/admin/settings/catalog", label: "Catalog", icon: Package, permission: "settings.manage" },
+      { href: "/admin/settings/staff", label: "Staff", icon: Users, permission: "users.manage" },
+      { href: "/admin/settings/audit", label: "Audit", icon: Clock, permission: "audit.read" },
       { href: "/admin/settings/api-keys", label: "API keys", icon: KeyRound, permission: "settings.manage" },
     ],
   },

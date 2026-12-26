@@ -7,8 +7,14 @@ import { verifyPassword } from "@/lib/password-hash";
 import { prisma } from "@/server/db/prisma";
 import { getEnv } from "@/server/env";
 import { writeAudit } from "@/server/audit";
+import { openSecret, sealSecret } from "@/lib/secret-box";
 
-export async function createListingInvite(actor: Actor, propertyId: string) {
+function inviteUrl(token: string) {
+  const origin = getEnv().APP_URL.replace(/\/$/, "");
+  return `${origin}/portal/invite?token=${encodeURIComponent(token)}`;
+}
+
+export async function createListingInvite(actor: Actor, propertyId: string, options?: { forceNew?: boolean }) {
   if (!can(actor, "orders.write") && !can(actor, "media.write")) throw new Error("Forbidden");
   const property = await prisma.property.findUnique({
     where: { id: propertyId },
@@ -16,8 +22,34 @@ export async function createListingInvite(actor: Actor, propertyId: string) {
   });
   if (!property) return { error: "That listing was not found." as const };
   if (!normalizeEmail(property.client.email)) return { error: "This listing's client needs an email before an invite." as const };
+  const forceNew = Boolean(options?.forceNew);
+  if (!forceNew) {
+    const existing = await prisma.listingInvite.findFirst({
+      where: {
+        propertyId: property.id,
+        clientId: property.clientId,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (existing?.tokenCipher) {
+      const token = openSecret(existing.tokenCipher, getEnv().ENCRYPTION_KEY);
+      if (token && hashInviteToken(token) === existing.tokenHash) {
+        await writeAudit({
+          actorId: actor.id,
+          action: "invite.reuse",
+          entityType: "Property",
+          entityId: property.id,
+          after: { expiresAt: existing.expiresAt.toISOString() },
+        });
+        return { url: inviteUrl(token), expiresAt: existing.expiresAt.toISOString(), reused: true as const };
+      }
+    }
+  }
   const { token, tokenHash } = newInviteToken();
   const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
+  const tokenCipher = sealSecret(token, getEnv().ENCRYPTION_KEY);
   await prisma.$transaction(async (tx) => {
     await tx.listingInvite.updateMany({
       where: { propertyId: property.id, usedAt: null, expiresAt: { gt: new Date() } },
@@ -28,6 +60,7 @@ export async function createListingInvite(actor: Actor, propertyId: string) {
         clientId: property.clientId,
         propertyId: property.id,
         tokenHash,
+        tokenCipher,
         expiresAt,
         createdById: actor.id,
       },
@@ -38,10 +71,9 @@ export async function createListingInvite(actor: Actor, propertyId: string) {
     action: "invite.create",
     entityType: "Property",
     entityId: property.id,
-    after: { expiresAt: expiresAt.toISOString() },
+    after: { expiresAt: expiresAt.toISOString(), forceNew },
   });
-  const origin = getEnv().APP_URL.replace(/\/$/, "");
-  return { url: `${origin}/portal/invite?token=${encodeURIComponent(token)}`, expiresAt: expiresAt.toISOString() };
+  return { url: inviteUrl(token), expiresAt: expiresAt.toISOString(), reused: false as const };
 }
 
 /**

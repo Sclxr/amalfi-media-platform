@@ -42,5 +42,6 @@ Copy `.env.example` to `.env`. Never commit `.env`. Do not put `NODE_ENV` in the
 | `SENTRY_DSN` | no | Reserved. Errors currently go to pino |
 | `LOG_LEVEL` | no | Default `info` |
 | `SEED_ADMIN_PASSWORD` | staging/prod seed | Required to seed outside development and test |
+| `FOLLOW_UP_ALERTS_ENABLED` | no | Default `false`. Follow-up email alerts stay off unless this is `true`. Development, test, and staging never send them |
 
 Generate secrets with `openssl rand -base64 32`.

@@ -11,6 +11,8 @@ const STATIC: Record<string, string | null> = {
   marketing: "Marketing",
   settings: "Settings",
   catalog: "Catalog",
+  staff: "Staff",
+  audit: "Audit",
   "api-keys": "API keys",
   media: "Media",
   availability: "Availability",

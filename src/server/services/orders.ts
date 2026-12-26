@@ -350,7 +350,7 @@ export async function changeOrderStatus(actor: Actor, orderId: string, toStatus:
         note: note.trim() || null,
       },
     });
-    if (toStatus === "SCHEDULED" && startAt) {
+    if (toStatus === "SCHEDULED" && startAt && !order.isMediaOnly) {
       const endAt = new Date(startAt.getTime() + durationMin * 60 * 1000);
       if (openBooking) {
         await tx.booking.update({
