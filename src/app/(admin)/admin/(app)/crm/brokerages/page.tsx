@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
 import { SelectBox, SelectMode } from "@/components/selection/select-mode";
@@ -33,7 +34,7 @@ export default async function BrokeragesPage({ searchParams }: { searchParams: P
           </Button>
         </div>
       </div>
-      {notice ? <p className="text-sm">{notice}</p> : null}
+      {notice ? <NoticeBanner>{notice}</NoticeBanner> : null}
       <form method="get" className="flex min-w-0 flex-wrap gap-3">
         <Input name="q" defaultValue={q ?? ""} placeholder="Search name or city" aria-label="Search brokerages" className="min-w-0 flex-1" />
         <Button type="submit" variant="secondary">

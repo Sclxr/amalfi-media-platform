@@ -32,7 +32,7 @@ test("a portal gallery shows a tiled watermark on a bright photo", async ({ page
   await expect(page.getByTestId("overview")).toBeVisible();
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32806");

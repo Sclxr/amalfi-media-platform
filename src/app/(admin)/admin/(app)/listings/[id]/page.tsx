@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { assignPhotographerAction, createListingInvoiceAction, listingQuoteAction, listingStatusAction, markZellePaidAction, rescheduleListingBookingAction, reverseZellePaymentAction, voidListingInvoiceAction } from "@/app/(admin)/admin/(app)/listings/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { GalleryManager } from "@/components/listings/gallery-manager";
 import { ListingActions } from "@/components/listings/listing-actions";
@@ -11,6 +12,7 @@ import { ArchivedBanner } from "@/components/removal/archive-view";
 import { ConfirmDialog, DialogClose, Modal } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/dates";
 import { canVoidInvoice } from "@/lib/invoice-void";
@@ -34,7 +36,7 @@ export const metadata = { title: "Listing" };
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "gallery", label: "Gallery" },
-  { id: "bookings", label: "Bookings" },
+  { id: "bookings", label: "Shoots" },
   { id: "billing", label: "Orders & Billing" },
 ] as const;
 
@@ -185,13 +187,15 @@ export default async function ListingDetailPage({
           </p>
         </section>
       ) : null}
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <nav aria-label="Listing sections" role="tablist" className="flex flex-wrap gap-2">
         {TABS.map((item) => (
           <Link
             key={item.id}
             role="tab"
+            id={`listing-tab-${item.id}`}
             aria-selected={tab === item.id}
+            aria-controls={`listing-panel-${item.id}`}
             href={`/admin/listings/${property.id}?tab=${item.id}${shoot ? `&shoot=${shoot.id}` : ""}`}
             className={cn(
               "inline-flex min-h-12 items-center rounded-full border px-4 text-sm",
@@ -204,7 +208,7 @@ export default async function ListingDetailPage({
       </nav>
 
       {tab === "overview" ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div id="listing-panel-overview" role="tabpanel" aria-labelledby="listing-tab-overview" className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Property</CardTitle>
@@ -254,7 +258,7 @@ export default async function ListingDetailPage({
                           {value === "SCHEDULED" ? (
                             <label className="text-sm">
                               Start
-                              <input name="startLocal" type="datetime-local" required aria-label="Start" className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base" />
+                              <input name="startLocal" type="datetime-local" required aria-label="Start" className={`mt-1 block ${controlClass}`} />
                             </label>
                           ) : null}
                           {value === "CANCELLED" ? null : (
@@ -330,7 +334,7 @@ export default async function ListingDetailPage({
       ) : null}
 
       {tab === "gallery" ? (
-        <div className="space-y-4">
+        <div id="listing-panel-gallery" role="tabpanel" aria-labelledby="listing-tab-gallery" className="space-y-4">
           {property.orders.length > 0 ? (
             <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 text-sm">
               {property.orders.map((order) => (
@@ -372,7 +376,7 @@ export default async function ListingDetailPage({
       ) : null}
 
       {tab === "bookings" ? (
-        <div className="space-y-4">
+        <div id="listing-panel-bookings" role="tabpanel" aria-labelledby="listing-tab-bookings" className="space-y-4">
           <div className="flex justify-end">
             <Link className="text-sm text-primary" href="/admin/bookings">
               Open calendar
@@ -401,7 +405,7 @@ export default async function ListingDetailPage({
                           name="photographerId"
                           defaultValue={booking.photographerId ?? ""}
                           aria-label={`Photographer for order ${order.number}`}
-                          className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base"
+                          className={`mt-1 block ${controlClass}`}
                         >
                           <option value="">Unassigned</option>
                           {photographers.map((person) => (
@@ -421,7 +425,7 @@ export default async function ListingDetailPage({
                       <input type="hidden" name="bookingId" value={booking.id} />
                       <label className="text-sm">
                         New time
-                        <input name="startLocal" type="datetime-local" required aria-label={`New time for order ${order.number}`} className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base" />
+                        <input name="startLocal" type="datetime-local" required aria-label={`New time for order ${order.number}`} className={`mt-1 block ${controlClass}`} />
                       </label>
                       <Button type="submit" variant="secondary" size="sm">
                         Change time
@@ -447,7 +451,7 @@ export default async function ListingDetailPage({
       ) : null}
 
       {tab === "billing" ? (
-        <div className="space-y-4">
+        <div id="listing-panel-billing" role="tabpanel" aria-labelledby="listing-tab-billing" className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {stripe.configured
               ? "Refunds run through Stripe. Recorded payments stay unchanged on this page."

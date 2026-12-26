@@ -30,7 +30,7 @@ async function actorOrLogin() {
 }
 
 function listingPath(propertyId: string, tab: string, shoot?: string) {
-  const params = new URLSearchParams({ tab, photos: String(Date.now()) });
+  const params = new URLSearchParams({ tab });
   if (shoot) params.set("shoot", shoot);
   return `/admin/listings/${propertyId}?${params.toString()}`;
 }

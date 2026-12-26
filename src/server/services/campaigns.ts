@@ -126,6 +126,11 @@ export async function listTemplates(actor: Actor) {
   return prisma.emailTemplate.findMany({ orderBy: { key: "asc" } });
 }
 
+export async function getTemplate(actor: Actor, id: string) {
+  if (!can(actor, "marketing.draft")) throw new Error("Forbidden");
+  return prisma.emailTemplate.findUnique({ where: { id } });
+}
+
 export async function saveTemplate(
   actor: Actor,
   input: { key: string; subject: string; body: string; category?: "MARKETING" | "TRANSACTIONAL" },

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/control";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORT_FIELDS, type ImportField } from "@/lib/import-preview";
@@ -35,7 +36,7 @@ export function ImportWizard({ initialCsv = "" }: { initialCsv?: string }) {
             {preview.headers.map((header) => (
               <label key={header} className="space-y-1 text-sm">
                 <span className="text-muted-foreground">{header}</span>
-                <select name={`map:${header}`} defaultValue={preview.mapping?.[header] ?? "skip"} className="h-10 w-full rounded-sm border border-border bg-background px-3">
+                <select name={`map:${header}`} defaultValue={preview.mapping?.[header] ?? "skip"} className={controlClass}>
                   {IMPORT_FIELDS.map((field) => (
                     <option key={field} value={field}>
                       {LABELS[field]}

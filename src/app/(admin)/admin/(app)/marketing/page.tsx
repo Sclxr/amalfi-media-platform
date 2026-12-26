@@ -6,6 +6,8 @@ import { getEnv } from "@/server/env";
 import { getActor } from "@/server/auth/guards";
 import { redirect } from "next/navigation";
 import { listCampaigns } from "@/server/services/campaigns";
+import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
@@ -65,14 +67,14 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-center gap-3">
         <ArchiveView href="/admin/marketing" view={params.view} />
       </div>
-      {params.notice ? <p className="text-sm">{params.notice}</p> : null}
+      {params.notice ? <NoticeBanner>{params.notice}</NoticeBanner> : null}
       <Card>
         <CardHeader>
           <CardTitle>Campaigns</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <SelectMode kind="campaign" returnTo={returnTo} canArchive={can(actor, "marketing.draft")}>
-          {campaigns.length === 0 ? <p className="text-sm text-muted-foreground">No campaigns yet.</p> : null}
+          {campaigns.length === 0 ? <EmptyState title="No campaigns yet" body="Draft a campaign to prepare copy and a realtor segment. Sending stays off." /> : null}
           {campaigns.map((campaign) => (
             <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <SelectBox kind="campaign" id={campaign.id} label={`Select ${campaign.name}`} />

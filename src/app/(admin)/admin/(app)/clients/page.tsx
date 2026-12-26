@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { forbidden, redirect } from "next/navigation";
 import { trustedAction } from "@/app/(admin)/admin/(app)/billing/actions";
+import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { Pagination } from "@/components/data/pagination";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
@@ -36,7 +38,7 @@ export default async function ClientsPage({
       <div className="flex flex-wrap items-center gap-3">
         <ArchiveView href="/admin/clients" view={params.view} />
       </div>
-      {params.notice ? <p className="text-sm">{params.notice}</p> : null}
+      {params.notice ? <NoticeBanner>{params.notice}</NoticeBanner> : null}
       <form className="flex min-w-0 flex-wrap gap-3" method="get">
         {params.view ? <input type="hidden" name="view" value={params.view} /> : null}
         <Input name="q" defaultValue={params.q ?? ""} placeholder="Search name, email, or address" aria-label="Search clients" className="min-w-0 flex-1" />
@@ -46,7 +48,7 @@ export default async function ClientsPage({
       </form>
       <SelectMode kind="client" returnTo={returnTo} canArchive={can(actor, "crm.write")}>
       <div className="space-y-3">
-        {clients.items.length === 0 ? <p className="text-sm text-muted-foreground">No clients match.</p> : null}
+        {clients.items.length === 0 ? <EmptyState title="No clients match" body="Try another search. Portal accounts appear here after a realtor is invited." /> : null}
         {clients.items.map((client) => (
           <div key={client.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <SelectBox kind="client" id={client.id} label={`Select ${client.firstName} ${client.lastName}`} />

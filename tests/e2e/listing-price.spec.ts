@@ -23,7 +23,7 @@ test("a listing order can take the intro package, a custom price, or line items"
 
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32801");

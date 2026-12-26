@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { NoticeBanner } from "@/components/data/notice-banner";
+import { StatusBadge } from "@/components/data/status-badge";
 import { SetCrumb } from "@/components/shell/crumbs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents } from "@/lib/money";
@@ -29,8 +31,11 @@ export default async function InvoiceDetailPage({
         Billing
       </Link>
       <h1 className="text-3xl font-semibold tracking-tight">{invoice.number}</h1>
-      <p className="text-sm text-muted-foreground">
-        {invoice.client.firstName} {invoice.client.lastName} · {formatCents(invoice.totalCents)} · {invoice.status}
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span>
+          {invoice.client.firstName} {invoice.client.lastName} · {formatCents(invoice.totalCents)}
+        </span>
+        <StatusBadge status={invoice.status} />
       </p>
       <div className="flex flex-wrap gap-4 text-sm">
         {invoice.order?.property ? (
@@ -53,7 +58,7 @@ export default async function InvoiceDetailPage({
           </Link>
         ) : null}
       </div>
-      {query.notice ? <p className="text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       {!stripe.configured ? <p className="text-sm">Stripe is not configured.</p> : null}
       <Card>
         <CardHeader>

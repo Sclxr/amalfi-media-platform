@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { ImportWizard } from "@/components/forms/import-wizard";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
@@ -36,8 +38,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <h2 className="text-lg font-semibold">Past imports</h2>
           <ArchiveView href="/admin/crm/import" view={params.view} />
         </div>
-        {params.notice ? <p className="text-sm">{params.notice}</p> : null}
-        {batches.length === 0 ? <p className="text-sm text-muted-foreground">No imports yet.</p> : null}
+        {params.notice ? <NoticeBanner>{params.notice}</NoticeBanner> : null}
+        {batches.length === 0 ? <EmptyState title="No imports yet" body="Upload a CSV to add realtors in bulk." /> : null}
         {batches.map((batch) => (
           <div key={batch.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <p>

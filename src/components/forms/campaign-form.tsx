@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createCampaignAction, type MarketingState } from "@/app/(admin)/admin/(app)/marketing/actions";
 import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,7 +28,7 @@ export function CampaignForm() {
       <div className="grid gap-4 md:grid-cols-3">
         <label className="space-y-2 text-sm">
           <span>Status segment</span>
-          <select name="status" className="h-10 w-full rounded-sm border border-border bg-background px-3" defaultValue="">
+          <select name="status" className={controlClass} defaultValue="">
             <option value="">Any contactable status</option>
             {LEAD_STATUSES.filter((status) => status !== "DO_NOT_CONTACT").map((status) => (
               <option key={status} value={status}>

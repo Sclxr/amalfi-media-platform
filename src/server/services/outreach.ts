@@ -90,8 +90,10 @@ export async function logLeadActivity(
   const lead = await prisma.lead.findFirst({ where: { id: leadId, deletedAt: null } });
   if (!lead) return { error: "That realtor was not found." as const };
   const type = (ACTIVITY_TYPES as readonly string[]).includes(input.type) ? (input.type as ActivityType) : "NOTE";
+  const summary = input.summary.trim();
+  if (!summary) return { error: "Enter what happened before saving the activity." as const };
   await prisma.leadActivity.create({
-    data: { leadId, actorId: actor.id, type, summary: input.summary.trim() },
+    data: { leadId, actorId: actor.id, type, summary },
   });
   if (type === "CALL" || type === "EMAIL_SENT" || type === "MEETING") {
     await prisma.lead.update({ where: { id: leadId }, data: { lastContactedAt: new Date() } });
@@ -101,7 +103,7 @@ export async function logLeadActivity(
     action: "lead.activity",
     entityType: "Lead",
     entityId: leadId,
-    after: { type, summary: input.summary.trim() },
+    after: { type, summary },
   });
   return { ok: true as const };
 }

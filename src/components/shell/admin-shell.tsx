@@ -52,7 +52,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/admin", label: "Today", icon: LayoutDashboard, exact: true },
       { href: "/admin/bookings", label: "Shoots", icon: Calendar },
       { href: "/admin/listings", label: "Listings", icon: Home },
-      { href: "/admin/billing", label: "Money", icon: Receipt },
+      { href: "/admin/billing", label: "Billing", icon: Receipt },
       { href: "/admin/crm/leads", label: "Realtors", icon: Users },
     ],
   },
@@ -150,7 +150,7 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
   const onToday = pathname === "/admin";
   const onShoots = pathname.startsWith("/admin/bookings");
   const onListings = pathname.startsWith("/admin/listings");
-  const onMoney = pathname.startsWith("/admin/billing");
+  const onBilling = pathname.startsWith("/admin/billing");
   const onRealtors = pathname.startsWith("/admin/crm/leads");
 
   return (
@@ -310,9 +310,9 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
           <Home className="size-5" />
           Listings
         </Link>
-        <Link href="/admin/billing" className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px]", onMoney && "text-[#d4bc8c]")} aria-current={onMoney ? "page" : undefined}>
+        <Link href="/admin/billing" className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px]", onBilling && "text-[#d4bc8c]")} aria-current={onBilling ? "page" : undefined}>
           <Receipt className="size-5" />
-          Money
+          Billing
         </Link>
         <Link href="/admin/crm/leads" className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px]", onRealtors && "text-[#d4bc8c]")} aria-current={onRealtors ? "page" : undefined}>
           <Users className="size-5" />

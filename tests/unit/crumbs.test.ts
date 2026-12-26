@@ -19,7 +19,7 @@ describe("crumb trail", () => {
     ]);
     expect(crumbTrail("/admin/billing", {})).toEqual([
       { label: "Today", href: "/admin" },
-      { label: "Money", href: "/admin/billing" },
+      { label: "Billing", href: "/admin/billing" },
     ]);
     expect(crumbTrail("/admin/bookings", {})).toEqual([
       { label: "Today", href: "/admin" },

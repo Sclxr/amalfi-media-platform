@@ -8,8 +8,10 @@ import {
   updateBlackoutAction,
   updateRuleAction,
 } from "@/app/(admin)/admin/(app)/orders/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { can } from "@/lib/permissions";
@@ -35,10 +37,10 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" href="/admin/bookings">
-        Bookings
+        Shoots
       </Link>
       <h1 className="text-3xl font-semibold tracking-tight">Availability</h1>
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <Card>
         <CardHeader>
           <CardTitle>Working hours</CardTitle>
@@ -54,7 +56,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
                 <input type="hidden" name="id" value={rule.id} />
                 <label className="text-sm">
                   Weekday
-                  <select name="weekday" className="mt-1 h-12 w-full rounded-xl border border-border bg-card px-3" defaultValue={rule.weekday} aria-label={`Weekday for ${DAYS[rule.weekday]} hours`}>
+                  <select name="weekday" className={`mt-1 ${controlClass}`} defaultValue={rule.weekday} aria-label={`Weekday for ${DAYS[rule.weekday]} hours`}>
                     {DAYS.map((day, index) => (
                       <option key={day} value={index}>
                         {day}
@@ -87,7 +89,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
           <form action={addRuleAction} className="grid gap-3 md:grid-cols-4">
             <label className="text-sm">
               Weekday
-              <select name="weekday" className="mt-1 h-10 w-full rounded-sm border border-border bg-background px-3" defaultValue="1">
+              <select name="weekday" className={`mt-1 ${controlClass}`} defaultValue="1">
                 {DAYS.map((day, index) => (
                   <option key={day} value={index}>
                     {day}

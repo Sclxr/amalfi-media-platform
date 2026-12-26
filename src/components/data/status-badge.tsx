@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 
-const TONE: Record<string, "neutral" | "primary" | "success" | "warning" | "danger" | "accent"> = {
+export type StatusTone = "neutral" | "primary" | "success" | "warning" | "danger" | "accent";
+
+const TONE: Record<string, StatusTone> = {
   NEW: "primary",
   CONTACTED: "accent",
   ENGAGED: "warning",
@@ -9,9 +11,29 @@ const TONE: Record<string, "neutral" | "primary" | "success" | "warning" | "dang
   CONVERTED: "success",
   LOST: "danger",
   DO_NOT_CONTACT: "danger",
+  REQUESTED: "primary",
+  QUOTED: "accent",
+  CONFIRMED: "primary",
+  SCHEDULED: "primary",
+  SHOOT_COMPLETE: "accent",
+  EDITING: "warning",
+  READY_FOR_DELIVERY: "warning",
+  DELIVERED: "success",
+  ARCHIVED: "neutral",
+  CANCELLED: "danger",
+  NO_SHOW: "danger",
   PAID: "success",
   OPEN: "warning",
   DRAFT: "neutral",
+  VOID: "danger",
+  PARTIALLY_PAID: "warning",
+  PARTIALLY_REFUNDED: "accent",
+  UNCOLLECTIBLE: "danger",
+  AWAITING_ZELLE: "warning",
+  PENDING_APPROVAL: "warning",
+  APPROVED: "primary",
+  SENT: "success",
+  PUBLISHED: "success",
 };
 
 const LABEL: Record<string, string> = {
@@ -24,6 +46,7 @@ const LABEL: Record<string, string> = {
   UNCOLLECTIBLE: "Uncollectible",
   AWAITING_ZELLE: "Awaiting Zelle",
   SINGLE_FAMILY: "Single family",
+  PENDING_APPROVAL: "Pending approval",
 };
 
 export function friendlyStatus(status: string) {
@@ -35,6 +58,14 @@ export function friendlyStatus(status: string) {
     .join(" ");
 }
 
+export function statusTone(status: string): StatusTone {
+  return TONE[status] ?? "neutral";
+}
+
 export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={TONE[status] ?? "neutral"}>{friendlyStatus(status)}</Badge>;
+  return (
+    <Badge tone={statusTone(status)} data-testid="status-badge" data-status={status}>
+      {friendlyStatus(status)}
+    </Badge>
+  );
 }

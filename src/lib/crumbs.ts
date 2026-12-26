@@ -2,7 +2,7 @@ const STATIC: Record<string, string | null> = {
   admin: "Today",
   listings: "Listings",
   bookings: "Shoots",
-  billing: "Money",
+  billing: "Billing",
   orders: "Orders",
   crm: null,
   leads: "Realtors",
