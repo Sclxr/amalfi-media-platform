@@ -15,6 +15,7 @@ import {
 import { hasFinancialHistory } from "@/lib/removal";
 import { listingAccessMove } from "@/lib/preview-access";
 import { can } from "@/lib/permissions";
+import { paginateItems, parsePage, parsePageSize, type PageResult } from "@/lib/pagination";
 import { prisma } from "@/server/db/prisma";
 import { writeAudit } from "@/server/audit";
 import { identityErrorMessage, linkRealtorToClient } from "@/server/services/identity";
@@ -48,27 +49,89 @@ const listingInclude = {
   },
 };
 
-export type ListingRecord = Awaited<ReturnType<typeof loadListings>>[number];
+export type ListingRecord = NonNullable<Awaited<ReturnType<typeof loadListingDetail>>[number]>;
 
-async function loadListings(where?: { leadId?: string; id?: string; q?: string; archived?: boolean }) {
-  const q = where?.q?.trim();
+const listingListSelect = {
+  id: true,
+  addressLine1: true,
+  city: true,
+  state: true,
+  zip: true,
+  leadId: true,
+  archivedAt: true,
+  coverAssetId: true,
+  createdAt: true,
+  lead: { select: { firstName: true, lastName: true } },
+  orders: {
+    select: {
+      id: true,
+      status: true,
+      updatedAt: true,
+      preferredDate: true,
+      totalCents: true,
+      bookings: { select: { startAt: true } },
+      invoices: {
+        select: {
+          id: true,
+          status: true,
+          totalCents: true,
+          amountPaidCents: true,
+          amountRefundedCents: true,
+          payments: { where: { status: "SUCCEEDED" as const }, select: { status: true }, take: 1 },
+        },
+      },
+    },
+    orderBy: { updatedAt: "desc" as const },
+  },
+  galleries: {
+    select: {
+      id: true,
+      orderId: true,
+      status: true,
+      createdAt: true,
+      assets: {
+        where: { kind: "PHOTO" as const, status: "READY" as const },
+        orderBy: { sortOrder: "asc" as const },
+        take: 1,
+        select: { id: true, kind: true, status: true, sortOrder: true, previewKey: true, storageKey: true },
+      },
+    },
+    orderBy: { createdAt: "desc" as const },
+  },
+} as const;
+
+type ListingListRecord = Prisma.PropertyGetPayload<{ select: typeof listingListSelect }>;
+
+function listingSearchWhere(q?: string): Prisma.PropertyWhereInput | undefined {
+  const needle = q?.trim();
+  if (!needle) return undefined;
+  return {
+    OR: [
+      { addressLine1: { contains: needle, mode: "insensitive" } },
+      { city: { contains: needle, mode: "insensitive" } },
+      { zip: { contains: needle } },
+      { lead: { firstName: { contains: needle, mode: "insensitive" } } },
+      { lead: { lastName: { contains: needle, mode: "insensitive" } } },
+      { lead: { email: { contains: needle, mode: "insensitive" } } },
+    ],
+  };
+}
+
+async function loadListingDetail(id: string) {
+  return prisma.property.findMany({
+    where: { id },
+    include: listingInclude,
+  });
+}
+
+async function loadListingCards(where: { leadId?: string; q?: string; archived?: boolean }) {
   return prisma.property.findMany({
     where: {
-      id: where?.id,
-      leadId: where?.leadId,
-      archivedAt: where?.id ? undefined : where?.archived ? { not: null } : null,
-      OR: q
-        ? [
-            { addressLine1: { contains: q, mode: "insensitive" } },
-            { city: { contains: q, mode: "insensitive" } },
-            { zip: { contains: q } },
-            { lead: { firstName: { contains: q, mode: "insensitive" } } },
-            { lead: { lastName: { contains: q, mode: "insensitive" } } },
-            { lead: { email: { contains: q, mode: "insensitive" } } },
-          ]
-        : undefined,
+      leadId: where.leadId,
+      archivedAt: where.archived ? { not: null } : null,
+      ...listingSearchWhere(where.q),
     },
-    include: listingInclude,
+    select: listingListSelect,
     orderBy: { createdAt: "desc" },
   });
 }
@@ -92,17 +155,19 @@ export type ListingCard = {
   orderId: string | null;
   galleryId: string | null;
   invoiceId: string | null;
+  hasPhotos: boolean;
 };
 
-function toCard(property: ListingRecord, now = new Date()): ListingCard {
-  const orders: ListingOrder[] = property.orders.map((order) => ({
-    id: order.id,
-    status: order.status,
-    updatedAt: order.updatedAt,
-    preferredDate: order.preferredDate,
-    bookings: order.bookings.map((booking) => ({ startAt: booking.startAt })),
-  }));
-  const galleries: ListingGallery[] = property.galleries.map((gallery) => ({
+function galleriesForCard(
+  galleries: readonly {
+    id: string;
+    status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+    createdAt: Date;
+    orderId?: string;
+    assets: ListingGallery["assets"];
+  }[],
+): ListingGallery[] {
+  return galleries.map((gallery) => ({
     id: gallery.id,
     status: gallery.status,
     createdAt: gallery.createdAt,
@@ -115,6 +180,17 @@ function toCard(property: ListingRecord, now = new Date()): ListingCard {
       storageKey: asset.storageKey,
     })),
   }));
+}
+
+function toCard(property: ListingRecord | ListingListRecord, now = new Date()): ListingCard {
+  const orders: ListingOrder[] = property.orders.map((order) => ({
+    id: order.id,
+    status: order.status,
+    updatedAt: order.updatedAt,
+    preferredDate: order.preferredDate,
+    bookings: order.bookings.map((booking) => ({ startAt: booking.startAt })),
+  }));
+  const galleries = galleriesForCard(property.galleries);
   const order = pickListingOrder(orders);
   const cover = pickCover(galleries, property.coverAssetId);
   const source = order ? property.orders.find((item) => item.id === order.id) : undefined;
@@ -125,6 +201,7 @@ function toCard(property: ListingRecord, now = new Date()): ListingCard {
   const galleryForOrder = order
     ? property.galleries.find((gallery) => gallery.orderId === order.id) ?? property.galleries[0]
     : property.galleries[0];
+  const hasPhotos = property.galleries.some((gallery) => gallery.assets.length > 0);
   return {
     id: property.id,
     addressLine1: property.addressLine1,
@@ -138,26 +215,40 @@ function toCard(property: ListingRecord, now = new Date()): ListingCard {
     shootDate: pickShootDate(order, now),
     amountCents,
     paid: Boolean(paidInvoice),
-    hasCover: Boolean(cover),
+    hasCover: Boolean(cover) || Boolean(property.coverAssetId),
     archived: Boolean(property.archivedAt),
     deletable: !hasFinancialHistory(property.orders.flatMap((item) => item.invoices)),
     orderId: order?.id ?? null,
     galleryId: galleryForOrder?.id ?? cover?.galleryId ?? null,
     invoiceId: pricedInvoice?.id ?? null,
+    hasPhotos,
   };
 }
 
-export async function listListings(actor: Actor, query: { q?: string; status?: string; leadId?: string; view?: string }) {
+function matchesQueue(card: ListingCard, queue?: string) {
+  if (!queue) return true;
+  if (queue === "open") return card.status !== "DELIVERED" && card.status !== "CANCELLED" && card.status !== "ARCHIVED";
+  if (queue === "requested") return card.status === "REQUESTED";
+  if (queue === "photos") return !card.hasPhotos;
+  if (queue === "ready") return card.hasPhotos && card.status !== "DELIVERED";
+  return true;
+}
+
+export async function listListings(
+  actor: Actor,
+  query: { q?: string; status?: string; leadId?: string; view?: string; queue?: string; page?: string | number; pageSize?: string | number },
+): Promise<PageResult<ListingCard>> {
   if (!can(actor, "orders.read")) throw new Error("Forbidden");
-  const rows = await loadListings({ q: query.q, leadId: query.leadId, archived: query.view === "archived" });
-  const cards = rows.map((row) => toCard(row));
-  if (!query.status) return cards;
-  return cards.filter((card) => card.status === query.status);
+  const rows = await loadListingCards({ q: query.q, leadId: query.leadId, archived: query.view === "archived" });
+  let cards = rows.map((row) => toCard(row));
+  if (query.status) cards = cards.filter((card) => card.status === query.status);
+  if (query.queue) cards = cards.filter((card) => matchesQueue(card, query.queue));
+  return paginateItems(cards, parsePage(query.page), parsePageSize(query.pageSize, query.leadId ? 200 : undefined));
 }
 
 export async function getListing(actor: Actor, id: string) {
   if (!can(actor, "orders.read")) throw new Error("Forbidden");
-  const row = (await loadListings({ id }))[0];
+  const row = (await loadListingDetail(id))[0];
   if (!row) return null;
   return { property: row, card: toCard(row) };
 }

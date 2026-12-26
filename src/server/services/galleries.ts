@@ -15,6 +15,7 @@ import { sendTransactional } from "@/server/email/send";
 import { logger } from "@/server/logger";
 import { createListingInvite } from "@/server/services/invites";
 import { deliveryGalleryId, pickUploadGallery, pickUploadOrder } from "@/lib/listing";
+import { pageWindow, parsePage, parsePageSize, toPageResult } from "@/lib/pagination";
 
 async function storeWatermarkedPreview(originalKey: string) {
   const env = getEnv();
@@ -479,11 +480,36 @@ export async function setTrustedDownloads(actor: Actor, clientId: string, allow:
   });
 }
 
-export async function listClients(actor: Actor, view?: string) {
+export async function listClients(
+  actor: Actor,
+  query: { view?: string; q?: string; page?: string | number; pageSize?: string | number } | string = {},
+) {
   if (!can(actor, "settings.manage") && !can(actor, "crm.read")) throw new Error("Forbidden");
-  return prisma.client.findMany({
-    where: { archivedAt: view === "archived" ? { not: null } : null },
-    orderBy: { lastName: "asc" },
-    include: { _count: { select: { properties: true, orders: true, invoices: true, galleries: true } } },
-  });
+  const params = typeof query === "string" ? { view: query } : query;
+  const q = params.q?.trim();
+  const where = {
+    archivedAt: params.view === "archived" ? { not: null } : null,
+    ...(q
+      ? {
+          OR: [
+            { firstName: { contains: q, mode: "insensitive" as const } },
+            { lastName: { contains: q, mode: "insensitive" as const } },
+            { email: { contains: q, mode: "insensitive" as const } },
+            { properties: { some: { addressLine1: { contains: q, mode: "insensitive" as const } } } },
+          ],
+        }
+      : {}),
+  };
+  const window = pageWindow(parsePage(params.page), parsePageSize(params.pageSize));
+  const [total, items] = await Promise.all([
+    prisma.client.count({ where }),
+    prisma.client.findMany({
+      where,
+      orderBy: { lastName: "asc" },
+      skip: window.skip,
+      take: window.take,
+      include: { _count: { select: { properties: true, orders: true, invoices: true, galleries: true } } },
+    }),
+  ]);
+  return toPageResult(items, total, window.page, window.pageSize);
 }

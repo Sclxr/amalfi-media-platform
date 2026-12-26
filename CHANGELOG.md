@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0 — 2026-12-26
+
+### Changed
+
+- The listing is the job hub. `/admin/orders` and `/admin/orders/[id]` redirect there. Today shows counts, view-all links, draft quotes, and separate photo queues. Shoots can move by day, week, month, and date. Search finds realtors, listings, invoices, and orders. Lists paginate. Admin loading, error, forbidden, and 404 states stay inside `/admin`.
+
 ## 0.27.0 — 2026-11-24
 
 ### Added

@@ -3,7 +3,6 @@
 import {
   Building2,
   Calendar,
-  ClipboardList,
   Clock,
   Contact,
   Home,
@@ -11,7 +10,6 @@ import {
   LayoutDashboard,
   Megaphone,
   Menu,
-  MoreHorizontal,
   Package,
   Receipt,
   Search,
@@ -26,6 +24,7 @@ import { CrumbProvider, useCrumbLabels } from "@/components/shell/crumbs";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu } from "@/components/shell/user-menu";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { ShellUser } from "@/lib/actor";
 import { crumbTrail } from "@/lib/crumbs";
 import { cn } from "@/lib/utils";
@@ -36,6 +35,14 @@ type NavItem = {
   icon: LucideIcon;
   exact?: boolean;
   permission?: ShellUser["permissions"][number];
+};
+
+type SearchHit = {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string;
+  href: string;
 };
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -52,7 +59,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "More",
     items: [
-      { href: "/admin/orders", label: "Orders", icon: ClipboardList },
       { href: "/admin/crm/brokerages", label: "Brokerages", icon: Building2 },
       { href: "/admin/clients", label: "Clients", icon: Contact, permission: "settings.manage" },
       { href: "/admin/crm/follow-ups", label: "Follow-ups", icon: Clock },
@@ -82,6 +88,9 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
   const crumbLabels = useCrumbLabels();
   const [open, setOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
   const items = useMemo(
     () =>
       NAV_GROUPS.flatMap((group) => group.items).filter(
@@ -102,19 +111,45 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setCommandOpen((value) => !value);
+        setCommandOpen((value) => {
+          if (value) {
+            setQuery("");
+            setHits([]);
+          }
+          return !value;
+        });
       }
-      if (event.key === "Escape") setCommandOpen(false);
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setQuery("");
+        setHits([]);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (!commandOpen) return;
+    const needle = query.trim();
+    if (needle.length < 2) return;
+    const handle = window.setTimeout(() => {
+      setSearching(true);
+      fetch(`/admin/api/search?q=${encodeURIComponent(needle)}`)
+        .then((response) => (response.ok ? response.json() : { results: [] }))
+        .then((body: { results?: SearchHit[] }) => setHits(body.results ?? []))
+        .catch(() => setHits([]))
+        .finally(() => setSearching(false));
+    }, 200);
+    return () => window.clearTimeout(handle);
+  }, [commandOpen, query]);
 
   const crumbs = crumbTrail(pathname, crumbLabels);
   const onToday = pathname === "/admin";
   const onShoots = pathname.startsWith("/admin/bookings");
   const onListings = pathname.startsWith("/admin/listings");
   const onMoney = pathname.startsWith("/admin/billing");
+  const onRealtors = pathname.startsWith("/admin/crm/leads");
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
@@ -177,11 +212,22 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
             <Button className="text-[#f7f5f0] hover:bg-white/10 md:hidden" variant="ghost" size="icon" aria-label="Open menu" onClick={() => setOpen(true)}>
               <Menu />
             </Button>
-            <p className="hidden min-w-0 flex-1 truncate text-sm text-[#bdb7ae] sm:block">
-              {crumbs.join(" / ")}
-            </p>
+            <nav className="hidden min-w-0 flex-1 truncate text-sm text-[#bdb7ae] sm:block" aria-label="Breadcrumb">
+              {crumbs.map((crumb, index) => (
+                <span key={`${crumb.href}-${crumb.label}`}>
+                  {index > 0 ? " / " : null}
+                  {index === crumbs.length - 1 ? (
+                    <span>{crumb.label}</span>
+                  ) : (
+                    <Link href={crumb.href} className="hover:text-white">
+                      {crumb.label}
+                    </Link>
+                  )}
+                </span>
+              ))}
+            </nav>
             <div className="ml-auto flex items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" className="text-[#f7f5f0] hover:bg-white/10 sm:w-auto sm:px-3" aria-label="Open search" onClick={() => setCommandOpen(true)}>
+              <Button type="button" variant="ghost" size="icon" className="text-[#f7f5f0] hover:bg-white/10 sm:w-auto sm:px-3" aria-label="Open search" onClick={() => { setQuery(""); setHits([]); setCommandOpen(true); }}>
                 <Search />
                 <span className="hidden sm:inline">Search</span>
               </Button>
@@ -193,27 +239,59 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
         </div>
       </div>
       {commandOpen ? (
-        <div className="fixed inset-0 z-50 grid place-items-start bg-black/40 px-4 pt-[15vh]" onClick={() => setCommandOpen(false)}>
+        <div className="fixed inset-0 z-50 grid place-items-start bg-black/40 px-4 pt-[15vh]" onClick={() => { setCommandOpen(false); setQuery(""); setHits([]); }}>
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Command menu"
+            aria-label="Find records"
             className="w-full max-w-lg rounded-lg border border-border bg-card p-2 shadow-[var(--shadow)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Go to</p>
-            <div className="flex flex-col">
-              {items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex min-h-12 items-center rounded-xl px-3 text-sm hover:bg-accent"
-                  onClick={() => setCommandOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
+            <label className="block px-1 pb-2">
+              <span className="sr-only">Search realtors, listings, invoices, and orders</span>
+              <Input
+                autoFocus
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search address, realtor, invoice, or order"
+                aria-label="Search query"
+              />
+            </label>
+            {query.trim().length >= 2 ? (
+              <div className="flex max-h-80 flex-col overflow-y-auto">
+                {searching ? <p className="px-3 py-2 text-sm text-muted-foreground">Searching…</p> : null}
+                {!searching && hits.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">No matching records.</p> : null}
+                {hits.map((hit) => (
+                  <Link
+                    key={`${hit.kind}-${hit.id}`}
+                    href={hit.href}
+                    className="flex min-h-12 flex-col justify-center rounded-xl px-3 py-2 text-sm hover:bg-accent"
+                    onClick={() => setCommandOpen(false)}
+                  >
+                    <span className="font-medium">{hit.title}</span>
+                    <span className="text-muted-foreground">
+                      {hit.kind} · {hit.detail}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <>
+                <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Go to</p>
+                <div className="flex flex-col">
+                  {items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="flex min-h-12 items-center rounded-xl px-3 text-sm hover:bg-accent"
+                      onClick={() => setCommandOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : null}
@@ -234,10 +312,10 @@ function AdminFrame({ user, children }: { user: ShellUser; children: React.React
           <Receipt className="size-5" />
           Money
         </Link>
-        <button type="button" className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px]", open && "text-[#d4bc8c]")} onClick={() => setOpen(true)}>
-          <MoreHorizontal className="size-5" />
-          More
-        </button>
+        <Link href="/admin/crm/leads" className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px]", onRealtors && "text-[#d4bc8c]")} aria-current={onRealtors ? "page" : undefined}>
+          <Users className="size-5" />
+          Realtors
+        </Link>
       </nav>
     </div>
   );

@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { AreaEditor, PackageEditor, ServiceEditor } from "@/components/forms/catalog-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { can } from "@/lib/permissions";
@@ -11,7 +11,7 @@ export const metadata = { title: "Catalog" };
 export default async function CatalogPage() {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
-  if (!can(actor, "settings.manage")) notFound();
+  if (!can(actor, "settings.manage")) forbidden();
   const catalog = await getCatalog();
   return (
     <div className="space-y-6">

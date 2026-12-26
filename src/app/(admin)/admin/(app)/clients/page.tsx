@@ -1,9 +1,11 @@
-import { notFound, redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { trustedAction } from "@/app/(admin)/admin/(app)/billing/actions";
+import { Pagination } from "@/components/data/pagination";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
 import { SelectBox, SelectMode } from "@/components/selection/select-mode";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { can } from "@/lib/permissions";
 import { clientRemoval } from "@/lib/removal";
 import { getActor } from "@/server/auth/guards";
@@ -11,12 +13,16 @@ import { listClients } from "@/server/services/galleries";
 
 export const metadata = { title: "Clients" };
 
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ view?: string; notice?: string }> }) {
+export default async function ClientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; notice?: string; q?: string; page?: string }>;
+}) {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
-  if (!can(actor, "settings.manage")) notFound();
+  if (!can(actor, "settings.manage")) forbidden();
   const params = await searchParams;
-  const clients = await listClients(actor, params.view);
+  const clients = await listClients(actor, params);
   const returnTo = params.view === "archived" ? "/admin/clients?view=archived" : "/admin/clients";
   return (
     <div className="space-y-6">
@@ -30,9 +36,17 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         <ArchiveView href="/admin/clients" view={params.view} />
       </div>
       {params.notice ? <p className="text-sm">{params.notice}</p> : null}
+      <form className="flex min-w-0 flex-wrap gap-3" method="get">
+        {params.view ? <input type="hidden" name="view" value={params.view} /> : null}
+        <Input name="q" defaultValue={params.q ?? ""} placeholder="Search name, email, or address" aria-label="Search clients" className="min-w-0 flex-1" />
+        <Button type="submit" variant="secondary">
+          Search
+        </Button>
+      </form>
       <SelectMode kind="client" returnTo={returnTo} canArchive={can(actor, "crm.write")}>
       <div className="space-y-3">
-        {clients.map((client) => (
+        {clients.items.length === 0 ? <p className="text-sm text-muted-foreground">No clients match.</p> : null}
+        {clients.items.map((client) => (
           <div key={client.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <SelectBox kind="client" id={client.id} label={`Select ${client.firstName} ${client.lastName}`} />
             <RecordMenu
@@ -65,6 +79,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         ))}
       </div>
       </SelectMode>
+      <Pagination pathname="/admin/clients" params={{ q: params.q, view: params.view }} result={clients} />
     </div>
   );
 }

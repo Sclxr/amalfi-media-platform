@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { sendQuoteAction } from "@/app/(admin)/admin/(app)/quotes/actions";
+import { searchQuoteChoicesAction, sendQuoteAction } from "@/app/(admin)/admin/(app)/quotes/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCents } from "@/lib/money";
@@ -67,18 +67,32 @@ export function QuoteSheet({
     onOpenChange?.(next);
   }
   const [query, setQuery] = useState("");
+  const [remoteChoices, setRemoteChoices] = useState<QuoteChoice[] | null>(null);
   const [picked, setPicked] = useState<string | null>(presetId ?? null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuoteSent | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const choice = choices.find((item) => item.invoiceId === (picked ?? presetId)) ?? (presetId ? choices.find((item) => item.invoiceId === presetId) : null);
+  const pool = query.trim() && remoteChoices ? remoteChoices : choices;
+  const choice =
+    pool.find((item) => item.invoiceId === (picked ?? presetId)) ??
+    choices.find((item) => item.invoiceId === (picked ?? presetId)) ??
+    (presetId ? choices.find((item) => item.invoiceId === presetId) : null);
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const rows = needle ? choices.filter((item) => item.address.toLowerCase().includes(needle)) : choices;
+    const rows = needle ? pool.filter((item) => item.address.toLowerCase().includes(needle) || item.email.toLowerCase().includes(needle)) : pool;
     return rows.slice(0, 8);
-  }, [choices, query]);
+  }, [pool, query]);
+
+  useEffect(() => {
+    const needle = query.trim();
+    if (!needle) return;
+    const handle = window.setTimeout(() => {
+      searchQuoteChoicesAction(needle).then(setRemoteChoices).catch(() => setRemoteChoices([]));
+    }, 200);
+    return () => window.clearTimeout(handle);
+  }, [query]);
   const preview = choice
     ? quoteMessage({
         to: choice.email,

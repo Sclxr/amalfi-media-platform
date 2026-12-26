@@ -1,5 +1,5 @@
 const STATIC: Record<string, string | null> = {
-  admin: "Admin",
+  admin: "Today",
   listings: "Listings",
   bookings: "Shoots",
   billing: "Money",
@@ -20,40 +20,47 @@ const STATIC: Record<string, string | null> = {
   suppression: "Suppression",
   import: "Import",
   email: "Email",
+  transactional: "Transactional email",
   new: "New",
   edit: "Edit",
   account: "Account",
   preview: "Preview",
 };
 
+export type Crumb = { label: string; href: string };
+
 export function isRecordId(part: string) {
   if (part in STATIC) return false;
   return part.length >= 12 || part.startsWith("seed-");
 }
 
-export function crumbTrail(pathname: string, labels: Record<string, string>) {
+export function crumbTrail(pathname: string, labels: Record<string, string>): Crumb[] {
   const parts = pathname.split("/").filter(Boolean);
-  const names: string[] = [];
+  const crumbs: Crumb[] = [];
+  let href = "";
   for (const part of parts) {
+    href += `/${part}`;
     const named = labels[part];
     if (named) {
-      names.push(named);
+      crumbs.push({ label: named, href });
       continue;
     }
     if (part in STATIC) {
       const label = STATIC[part];
-      if (label) names.push(label);
+      if (label) crumbs.push({ label, href: part === "admin" ? "/admin" : href });
       continue;
     }
     if (isRecordId(part)) continue;
-    names.push(
-      part
+    crumbs.push({
+      label: part
         .split("-")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(" "),
-    );
+      href,
+    });
   }
-  return names;
+  if (crumbs.length === 0) return [{ label: "Today", href: "/admin" }];
+  return crumbs;
 }
 
 /** Midnight at the start of the calendar day in America/New_York. */

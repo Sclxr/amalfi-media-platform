@@ -37,7 +37,7 @@ export default async function LeadDetailPage({
   const lead = await getLead(actor, id);
   if (!lead) notFound();
   const tab = query.tab === "listings" ? "listings" : "details";
-  const listings = can(actor, "orders.read") ? await listListings(actor, { leadId: lead.id }) : [];
+  const listings = can(actor, "orders.read") ? (await listListings(actor, { leadId: lead.id, pageSize: 200 })).items : [];
   const removal = can(actor, "crm.write") || can(actor, "records.delete") ? await previewRemoval(actor, "lead", lead.id) : null;
   const leadName = realtorName(lead);
   const noteAction = addNoteAction.bind(null, lead.id);

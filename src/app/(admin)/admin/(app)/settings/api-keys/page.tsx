@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { revokeKeyAction } from "@/app/(admin)/admin/(app)/marketing/actions";
 import { ApiKeyForm } from "@/components/forms/api-key-form";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ export const metadata = { title: "API keys" };
 export default async function ApiKeysPage() {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
-  if (!can(actor, "settings.manage")) notFound();
+  if (!can(actor, "settings.manage")) forbidden();
   const keys = await listApiKeys(actor);
   return (
     <div className="space-y-6">

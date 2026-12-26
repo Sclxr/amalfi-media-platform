@@ -42,8 +42,10 @@ export async function quoteOrderAction(orderId: string, formData: FormData) {
     if (key.startsWith("price:")) prices[key.slice("price:".length)] = String(value);
   }
   const result = await setQuotePrices(actor, orderId, prices);
-  if ("error" in result && result.error) redirect(`/admin/orders/${orderId}?notice=${encodeURIComponent(result.error)}`);
-  redirect(`/admin/orders/${orderId}`);
+  const { listingPathForOrder } = await import("@/server/services/orders");
+  const href = (await listingPathForOrder(actor, orderId)) ?? `/admin/listings`;
+  if ("error" in result && result.error) redirect(`${href}&notice=${encodeURIComponent(result.error)}`);
+  redirect(href);
 }
 
 export async function statusOrderAction(orderId: string, formData: FormData) {
@@ -56,7 +58,9 @@ export async function statusOrderAction(orderId: string, formData: FormData) {
     String(formData.get("startLocal") ?? ""),
   );
   const notice = "error" in result && result.error ? result.error : "";
-  redirect(`/admin/orders/${orderId}${notice ? `?notice=${encodeURIComponent(notice)}` : ""}`);
+  const { listingPathForOrder } = await import("@/server/services/orders");
+  const href = (await listingPathForOrder(actor, orderId)) ?? "/admin/listings";
+  redirect(`${href}${notice ? `&notice=${encodeURIComponent(notice)}` : ""}`);
 }
 
 export async function addRuleAction(formData: FormData) {

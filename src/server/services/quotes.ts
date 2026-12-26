@@ -75,16 +75,28 @@ const quoteInclude = {
   order: { select: { property: { select: { id: true, addressLine1: true, archivedAt: true } } } },
 } as const;
 
-export async function listQuoteChoices(actor: Actor) {
+export async function listQuoteChoices(actor: Actor, query: { q?: string; take?: number } = {}) {
   if (!can(actor, "orders.read")) throw new Error("Forbidden");
+  const q = query.q?.trim();
   const invoices = await prisma.invoice.findMany({
     where: {
       status: { in: [...SENDABLE] },
       totalCents: { gt: 0 },
       order: { is: { archivedAt: null, property: { archivedAt: null } } },
+      ...(q
+        ? {
+            OR: [
+              { number: { contains: q, mode: "insensitive" } },
+              { client: { firstName: { contains: q, mode: "insensitive" } } },
+              { client: { lastName: { contains: q, mode: "insensitive" } } },
+              { client: { email: { contains: q, mode: "insensitive" } } },
+              { order: { property: { addressLine1: { contains: q, mode: "insensitive" } } } },
+            ],
+          }
+        : {}),
     },
     orderBy: { updatedAt: "desc" },
-    take: 30,
+    take: q ? 20 : (query.take ?? 30),
     include: quoteInclude,
   });
   return invoices.flatMap((invoice) => {

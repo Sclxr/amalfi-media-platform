@@ -237,7 +237,7 @@ export default async function ListingDetailPage({
               {current ? (
                 <>
                   <p>
-                    <Link className="text-primary" href={`/admin/orders/${current.id}`}>
+                    <Link className="text-primary" href={`/admin/listings/${property.id}?tab=billing&shoot=${current.id}`}>
                       Order {current.number}
                     </Link>{" "}
                     · {adminOrderLabel(current.status)}
@@ -439,9 +439,13 @@ export default async function ListingDetailPage({
               <Card key={order.id}>
                 <CardHeader>
                   <CardTitle>
-                    <Link className="text-primary" href={`/admin/orders/${order.id}`}>
-                      Order {order.number}
-                    </Link>{" "}
+                    {order.invoices.find((invoice) => invoice.status !== "VOID") ? (
+                      <Link className="text-primary" href={`/admin/billing/${order.invoices.find((invoice) => invoice.status !== "VOID")!.id}`}>
+                        Order {order.number}
+                      </Link>
+                    ) : (
+                      <>Order {order.number}</>
+                    )}{" "}
                     · {adminOrderLabel(order.status)}
                     {canSeeMoney ? ` · ${formatCents(order.totalCents)}` : ""}
                     {order.collection === "AWAITING_ZELLE" ? " · Awaiting Zelle" : ""}

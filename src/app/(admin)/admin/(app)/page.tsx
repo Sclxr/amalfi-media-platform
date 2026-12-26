@@ -6,7 +6,7 @@ import { UnpaidList } from "@/components/today/unpaid-list";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/server/auth/guards";
 import { listQuoteChoices } from "@/server/services/quotes";
-import { getToday } from "@/server/services/today";
+import { getToday, type TodayGallery, type TodayQueue, type TodayShoot } from "@/server/services/today";
 
 export const metadata = { title: "Today" };
 
@@ -55,6 +55,39 @@ function Address({ children }: { children: string }) {
   return <span className="line-clamp-2 font-medium leading-5 [overflow-wrap:anywhere]">{children}</span>;
 }
 
+function QueueHeader({ id, title, queue }: { id: string; title: string; queue: { count: number; viewAllHref: string } }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 id={id} className="text-lg font-semibold tracking-tight">
+        {title}
+        <span className="ml-2 text-sm font-medium text-muted-foreground">{queue.count}</span>
+      </h2>
+      {queue.count > 0 ? (
+        <Link href={queue.viewAllHref} className="text-sm font-medium text-gold">
+          View all
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function GalleryRows({ queue, empty }: { queue: TodayQueue<TodayGallery>; empty: string }) {
+  if (queue.items.length === 0) return <p className="mt-3 text-sm leading-6 text-muted-foreground">{empty}</p>;
+  return (
+    <div className="mt-2">
+      {queue.items.map((gallery) => (
+        <Link key={gallery.id} href={gallery.href} className="flex min-w-0 items-center gap-3 border-t border-border py-3 first:border-t-0">
+          <Thumb src={gallery.imageSrc} />
+          <span className="min-w-0 flex-1">
+            <Address>{gallery.address}</Address>
+            <span className="mt-0.5 block text-sm text-muted-foreground">{gallery.detail}</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export default async function TodayPage() {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
@@ -86,11 +119,11 @@ export default async function TodayPage() {
           <Link href={today.uploadHref}>Upload photos</Link>
         </Button>
       </div>
-      {today.requests.length > 0 ? (
+      {today.requests.count > 0 ? (
         <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="needs-scheduling">
-          <h2 id="needs-scheduling" className="text-lg font-semibold tracking-tight">Needs scheduling</h2>
+          <QueueHeader id="needs-scheduling" title="Needs scheduling" queue={today.requests} />
           <div className="mt-2">
-            {today.requests.map((request) => (
+            {today.requests.items.map((request) => (
               <Link key={request.id} href={request.href} className="flex min-w-0 items-center justify-between gap-3 border-t border-border py-3 first:border-t-0">
                 <span className="min-w-0">
                   <Address>{request.address}</Address>
@@ -101,13 +134,19 @@ export default async function TodayPage() {
           </div>
         </section>
       ) : null}
+      {today.draftQuotes.count > 0 && today.showMoney ? (
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="draft-quotes">
+          <QueueHeader id="draft-quotes" title="Draft quotes" queue={today.draftQuotes} />
+          <GalleryRows queue={today.draftQuotes} empty="No draft quotes waiting." />
+        </section>
+      ) : null}
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-3">
         <section
-          className={`min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5 ${today.shoots.length === 0 ? "xl:self-start" : ""}`}
+          className={`min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5 ${today.shoots.items.length === 0 ? "xl:self-start" : ""}`}
           aria-labelledby="upcoming-shoots"
         >
-          <h2 id="upcoming-shoots" className="text-lg font-semibold tracking-tight">Upcoming shoots</h2>
-          {today.shoots.length === 0 ? (
+          <QueueHeader id="upcoming-shoots" title="Upcoming shoots" queue={today.shoots} />
+          {today.shoots.items.length === 0 ? (
             <div className="mt-3">
               <p className="text-sm leading-6 text-muted-foreground">Nothing on the calendar yet.</p>
               <Link href={today.newShootHref} className="mt-2 inline-flex min-h-12 items-center text-sm font-medium text-gold">
@@ -116,7 +155,7 @@ export default async function TodayPage() {
             </div>
           ) : (
             <div className="mt-2">
-              {today.shoots.map((shoot) => (
+              {today.shoots.items.map((shoot: TodayShoot) => (
                 <Link key={shoot.id} href={shoot.href} className="flex min-w-0 items-center gap-3 border-t border-border py-3 first:border-t-0">
                   <Thumb src={shoot.imageSrc} />
                   <span className="min-w-0 flex-1">
@@ -129,32 +168,22 @@ export default async function TodayPage() {
           )}
         </section>
         <section className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="unpaid">
-          <h2 id="unpaid" className="text-lg font-semibold tracking-tight">Unpaid</h2>
+          <QueueHeader id="unpaid" title="Unpaid" queue={today.unpaid} />
           {!today.showMoney ? (
             <p className="mt-3 text-sm leading-6 text-muted-foreground">Invoice amounts stay with the admin account.</p>
           ) : (
-            <UnpaidList rows={today.unpaid} choices={quotes} canMarkZelle={today.canMarkZelle} />
+            <UnpaidList rows={today.unpaid.items} choices={quotes} canMarkZelle={today.canMarkZelle} />
           )}
         </section>
         <section className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="galleries-to-send">
-          <h2 id="galleries-to-send" className="text-lg font-semibold tracking-tight">Galleries to send</h2>
-          {today.galleries.length === 0 ? (
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">Every gallery with photos has already been sent.</p>
-          ) : (
-            <div className="mt-2">
-              {today.galleries.map((gallery) => (
-                <Link key={gallery.id} href={gallery.href} className="flex min-w-0 items-center gap-3 border-t border-border py-3 first:border-t-0">
-                  <Thumb src={gallery.imageSrc} />
-                  <span className="min-w-0 flex-1">
-                    <Address>{gallery.address}</Address>
-                    <span className="mt-0.5 block text-sm text-muted-foreground">{gallery.detail}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
+          <QueueHeader id="galleries-to-send" title="Galleries to send" queue={today.galleries} />
+          <GalleryRows queue={today.galleries} empty="Every gallery with photos has already been sent." />
         </section>
       </div>
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="needs-photos">
+        <QueueHeader id="needs-photos" title="Needs photos" queue={today.needsPhotos} />
+        <GalleryRows queue={today.needsPhotos} empty="Every listing already has photos." />
+      </section>
     </div>
   );
 }

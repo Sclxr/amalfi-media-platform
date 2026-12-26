@@ -11,6 +11,7 @@ import { realtorContactLine, realtorName } from "@/lib/realtor-contact";
 import { can } from "@/lib/permissions";
 import { hasFinancialHistory, leadRemoval } from "@/lib/removal";
 import { LEAD_STATUSES } from "@/schemas/lead";
+import { Pagination } from "@/components/data/pagination";
 import { getActor } from "@/server/auth/guards";
 import { listBrokerages } from "@/server/services/brokerages";
 import { listLeads } from "@/server/services/leads";
@@ -21,7 +22,7 @@ export const metadata = { title: "Realtors" };
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; brokerageId?: string; view?: string; notice?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; brokerageId?: string; view?: string; page?: string; notice?: string }>;
 }) {
   const actor = await getActor();
   if (!actor) redirect("/admin/login");
@@ -76,12 +77,12 @@ export default async function LeadsPage({
           Filter
         </Button>
       </form>
-      {leads.length === 0 ? (
+      {leads.items.length === 0 ? (
         <EmptyState title="No realtors match" body="Try another search, or add a realtor to the pipeline." />
       ) : (
         <SelectMode kind="lead" returnTo={returnTo} canArchive={can(actor, "crm.write")}>
         <div className="grid gap-3 md:hidden" data-testid="lead-table">
-          {leads.map((lead) => (
+          {leads.items.map((lead) => (
             <article key={lead.id} className="rounded-2xl border border-border bg-card p-4">
               <Link className="block min-h-12 text-base font-medium text-primary" href={`/admin/crm/leads/${lead.id}`}>
                 {realtorName(lead)}
@@ -129,7 +130,7 @@ export default async function LeadsPage({
               </tr>
             </thead>
             <tbody>
-              {leads.map((lead) => (
+              {leads.items.map((lead) => (
                 <tr key={lead.id} className="border-t border-border hover:bg-surface">
                   <td className="px-4 py-3">
                     <Link className="font-medium text-primary" href={`/admin/crm/leads/${lead.id}`}>
@@ -169,6 +170,11 @@ export default async function LeadsPage({
         </div>
         </SelectMode>
       )}
+      <Pagination
+        pathname="/admin/crm/leads"
+        params={{ q: params.q, status: params.status, brokerageId: params.brokerageId, view: params.view }}
+        result={leads}
+      />
     </div>
   );
 }
