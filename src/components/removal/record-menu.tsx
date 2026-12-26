@@ -118,7 +118,13 @@ export function RecordMenu({
         </>
       ) : null}
       {open ? (
-        <div id={menuId} role="menu" aria-label={menuLabel} className="absolute right-0 z-40 mt-1 w-56 rounded-xl border border-border bg-card p-1 text-sm shadow-lg">
+        <div
+          id={menuId}
+          role="menu"
+          aria-label={menuLabel}
+          className="absolute right-0 z-40 mt-1 w-56 rounded-xl border border-border bg-card p-1 text-sm shadow-lg"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
           {extra ? extra(close) : null}
           {canArchive ? (
             archived ? (

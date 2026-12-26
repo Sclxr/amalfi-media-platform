@@ -78,7 +78,8 @@ test("a listing can be archived, found, and restored", async ({ page }) => {
   await page.screenshot({ path: `${shots}/archive-filter-dark.png`, fullPage: true });
   await page.getByRole("button", { name: `Actions for ${address}` }).click();
   await page.getByRole("menuitem", { name: "Restore" }).click();
-  await page.goto("/admin/listings");
+  await expect(page.getByText("Restored.")).toBeVisible();
+  await page.goto(`/admin/listings?q=${encodeURIComponent(address)}`);
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
 });
 
