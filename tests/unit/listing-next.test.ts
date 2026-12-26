@@ -55,9 +55,13 @@ describe("listing next action", () => {
 
   it("schedules a listing that has not been booked", () => {
     expect(listingNextAction(base({ status: "NO_SHOOT" }))).toBe("schedule");
-    expect(listingNextAction(base({ status: "REQUESTED" }))).toBe("schedule");
     expect(listingNextAction(base({ status: "QUOTED", canSendQuote: true }))).toBe("schedule");
     expect(listingNextLabel("schedule")).toBe("Schedule shoot");
+  });
+
+  it("asks to mark a requested listing quoted before scheduling", () => {
+    expect(listingNextAction(base({ status: "REQUESTED" }))).toBe("mark-quoted");
+    expect(listingNextLabel("mark-quoted")).toBe("Mark quoted");
   });
 
   it("does not offer a next step for a cancelled listing", () => {

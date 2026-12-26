@@ -3,6 +3,7 @@ import { getActor } from "@/server/auth/guards";
 import { getEnv } from "@/server/env";
 import { signMediaToken } from "@/lib/media-sign";
 import { formatMegabytes } from "@/lib/media-limit";
+import { can } from "@/lib/permissions";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
   const actor = await getActor();
   if (!actor || (actor.role !== "ADMIN" && actor.role !== "STAFF")) {
     return Response.json({ error: "Staff sign-in required." }, { status: 401 });
+  }
+  if (!can(actor, "media.write")) {
+    return Response.json({ error: "You cannot upload photos." }, { status: 403 });
   }
   const env = getEnv();
   if (!env.MEDIA_ROOT) {

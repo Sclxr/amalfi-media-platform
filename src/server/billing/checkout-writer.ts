@@ -101,16 +101,53 @@ export const prismaCheckoutWriter: CheckoutWriter = {
       const kind = refundKind(event.amountCents, event.amountRefundedCents);
       if (kind === "none") return "rejected";
       const status = kind === "full" ? "REFUNDED" : "PARTIALLY_REFUNDED";
+      const refundedCents = event.amountRefundedCents ?? 0;
+      const payment = await tx.payment.findFirst({
+        where: {
+          invoiceId: invoice.id,
+          status: "SUCCEEDED",
+          ...(event.paymentIntentId ? { stripePaymentIntentId: event.paymentIntentId } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+      });
       await tx.invoice.update({
         where: { id: invoice.id },
-        data: { status, amountRefundedCents: event.amountRefundedCents ?? 0 },
+        data: { status, amountRefundedCents: refundedCents },
       });
+      if (invoice.orderId && kind === "full") {
+        await tx.order.update({
+          where: { id: invoice.orderId },
+          data: { collection: "UNPAID" },
+        });
+      }
+      if (payment) {
+        const already = await tx.refund.findFirst({
+          where: { paymentId: payment.id, amountCents: refundedCents, status: "SUCCEEDED" },
+        });
+        if (!already) {
+          await tx.refund.create({
+            data: {
+              paymentId: payment.id,
+              amountCents: refundedCents,
+              status: "SUCCEEDED",
+              reason: kind === "full" ? "Stripe full refund" : "Stripe partial refund",
+              stripeRefundId: event.chargeId ? `${event.id}` : event.id,
+            },
+          });
+        }
+      }
       await tx.auditLog.create({
         data: {
           action: "invoice.refunded",
           entityType: "Invoice",
           entityId: invoice.id,
-          after: json({ eventId: event.id, status, amountRefundedCents: event.amountRefundedCents }),
+          after: json({
+            eventId: event.id,
+            status,
+            amountRefundedCents: refundedCents,
+            paymentId: payment?.id ?? null,
+            downloadAccess: kind === "full" ? "revoked" : "kept",
+          }),
         },
       });
       return "refunded";

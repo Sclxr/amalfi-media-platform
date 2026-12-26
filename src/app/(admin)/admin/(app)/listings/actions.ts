@@ -287,7 +287,7 @@ export async function markZellePaidAction(propertyId: string, formData: FormData
     redirect(withNotice(`/admin/listings/${propertyId}?tab=billing`, notice));
   } catch (error) {
     unstable_rethrow(error);
-    const notice = error instanceof Error && error.message === "Forbidden" ? "Only an admin can record a Zelle payment." : "Could not record the Zelle payment.";
+    const notice = error instanceof Error && error.message === "Forbidden" ? "You do not have permission to record a Zelle payment." : "Could not record the Zelle payment.";
     redirect(withNotice(`/admin/listings/${propertyId}?tab=billing`, notice));
   }
 }
@@ -300,7 +300,7 @@ export async function reverseZellePaymentAction(propertyId: string, formData: Fo
     redirect(withNotice(`/admin/listings/${propertyId}?tab=billing`, notice));
   } catch (error) {
     unstable_rethrow(error);
-    const notice = error instanceof Error && error.message === "Forbidden" ? "Only an admin can reverse a Zelle payment." : "Could not reverse the Zelle payment.";
+    const notice = error instanceof Error && error.message === "Forbidden" ? "You do not have permission to reverse a Zelle payment." : "Could not reverse the Zelle payment.";
     redirect(withNotice(`/admin/listings/${propertyId}?tab=billing`, notice));
   }
 }

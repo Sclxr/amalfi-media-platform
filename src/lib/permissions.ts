@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   { key: "orders.read", description: "View orders" },
   { key: "orders.write", description: "Change orders" },
   { key: "billing.read", description: "View invoices" },
+  { key: "billing.write", description: "Record and reverse manual payments" },
   { key: "billing.refund", description: "Refund a payment" },
   { key: "media.read", description: "View galleries" },
   { key: "media.write", description: "Upload and publish galleries" },

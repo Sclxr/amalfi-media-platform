@@ -4,6 +4,7 @@ import { formatCents } from "@/lib/money";
 
 export const LISTING_NEXT_ACTIONS = [
   "schedule",
+  "mark-quoted",
   "upload",
   "deliver",
   "send-quote",
@@ -24,7 +25,7 @@ export type ListingNextInput = {
   canMarkZelle: boolean;
 };
 
-const BEFORE_SCHEDULE = new Set<ListingStatus>(["NO_SHOOT", "REQUESTED", "QUOTED", "CONFIRMED"]);
+const BEFORE_SCHEDULE = new Set<ListingStatus>(["NO_SHOOT", "QUOTED", "CONFIRMED"]);
 
 /**
  * One next step for a listing.
@@ -45,6 +46,7 @@ export function listingNextAction(input: ListingNextInput): ListingNextAction | 
     return null;
   }
   if (input.readyPhotos > 0) return "deliver";
+  if (input.status === "REQUESTED") return "mark-quoted";
   if (BEFORE_SCHEDULE.has(input.status)) return "schedule";
   return "upload";
 }
@@ -53,6 +55,8 @@ export function listingNextLabel(action: ListingNextAction): string {
   switch (action) {
     case "schedule":
       return "Schedule shoot";
+    case "mark-quoted":
+      return "Mark quoted";
     case "upload":
       return "Upload photos";
     case "deliver":

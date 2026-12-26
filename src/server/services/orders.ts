@@ -8,6 +8,8 @@ import { nextOrderStatuses, type OrderStatus as StatusName } from "@/lib/order-s
 import { quoteTotals, slotDecision, travelFeeForZip, zonedDateTime, zonedParts } from "@/lib/scheduling";
 import { prisma } from "@/server/db/prisma";
 import { writeAudit } from "@/server/audit";
+import { leadIdForClient } from "@/server/services/identity";
+import { syncUnpaidInvoiceFromOrder } from "@/server/services/ledger";
 
 const PROPERTY_TYPES = [
   "SINGLE_FAMILY",
@@ -79,9 +81,11 @@ export async function requestBooking(
   });
   const preferred = /^\d{4}-\d{2}-\d{2}$/.test(input.preferredDate) ? new Date(`${input.preferredDate}T00:00:00.000Z`) : null;
   const order = await prisma.$transaction(async (tx) => {
+    const leadId = await leadIdForClient(tx, actor.clientId!);
     const property = await tx.property.create({
       data: {
         clientId: actor.clientId!,
+        leadId,
         addressLine1: input.addressLine1.trim(),
         city: input.city.trim(),
         zip: input.zip.trim(),
@@ -154,6 +158,7 @@ export async function setQuotePrices(actor: Actor, orderId: string, prices: Reco
     .filter((item) => item.packageId)
     .reduce((sum, item) => sum + (item.unitPriceCents ?? 0) * item.quantity, 0);
   const addOnLines: { pricingMode: "FIXED" | "QUOTE"; quantity: number; unitPriceCents: number | null }[] = [];
+  const updates: { id: string; unitPriceCents: number | null }[] = [];
   for (const item of order.items) {
     if (item.packageId) continue;
     const mode = (item.service?.pricingMode ?? "FIXED") as "FIXED" | "QUOTE";
@@ -163,13 +168,19 @@ export async function setQuotePrices(actor: Actor, orderId: string, prices: Reco
       if (cents === null) return { error: `Enter a dollar amount for ${item.label}.` as const };
       unit = cents;
     }
-    await prisma.orderItem.update({ where: { id: item.id }, data: { unitPriceCents: unit } });
+    updates.push({ id: item.id, unitPriceCents: unit });
     addOnLines.push({ pricingMode: mode, quantity: item.quantity, unitPriceCents: unit });
   }
   const totals = quoteTotals({ packageCents, travelFeeCents: order.travelFeeCents, lines: addOnLines });
-  await prisma.order.update({
-    where: { id: orderId },
-    data: { subtotalCents: totals.subtotalCents, totalCents: totals.totalCents },
+  await prisma.$transaction(async (tx) => {
+    for (const update of updates) {
+      await tx.orderItem.update({ where: { id: update.id }, data: { unitPriceCents: update.unitPriceCents } });
+    }
+    await tx.order.update({
+      where: { id: orderId },
+      data: { subtotalCents: totals.subtotalCents, totalCents: totals.totalCents },
+    });
+    await syncUnpaidInvoiceFromOrder(tx, orderId);
   });
   await writeAudit({
     actorId: actor.id,
@@ -219,6 +230,7 @@ export async function setOrderPrice(actor: Actor, propertyId: string, orderId: s
       where: { id: order.id },
       data: { subtotalCents: totals.subtotalCents, totalCents: totals.totalCents },
     });
+    await syncUnpaidInvoiceFromOrder(tx, order.id);
   });
   await writeAudit({
     actorId: actor.id,

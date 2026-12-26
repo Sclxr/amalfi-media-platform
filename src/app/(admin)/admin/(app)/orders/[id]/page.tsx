@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { ArchivedBanner } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
 import { SetCrumb } from "@/components/shell/crumbs";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -94,20 +95,33 @@ export default async function AdminOrderPage({
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm">{adminOrderLabel(order.status)}</p>
-          {next.map((value) => (
-            <form key={value} action={status} className="flex flex-wrap items-end gap-3">
-              <input type="hidden" name="status" value={value} />
-              {value === "SCHEDULED" ? (
-                <label className="text-sm">
-                  Start
-                  <input name="startLocal" type="datetime-local" required className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base" />
-                </label>
-              ) : null}
-              <Button type="submit" variant="secondary">
-                Mark {adminOrderLabel(value as OrderStatus)}
-              </Button>
-            </form>
-          ))}
+          {next.map((value) =>
+            value === "CANCELLED" ? (
+              <ConfirmDialog
+                key={value}
+                title="Cancel this shoot"
+                body={`Cancel order ${order.number} at ${order.property.addressLine1}? The history of the order is kept.`}
+                confirmLabel="Cancel shoot"
+                destructive
+                action={status}
+                hidden={{ status: "CANCELLED", note: "Cancelled from the order." }}
+                trigger={<Button type="button" variant="destructive">Cancel shoot</Button>}
+              />
+            ) : (
+              <form key={value} action={status} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="status" value={value} />
+                {value === "SCHEDULED" ? (
+                  <label className="text-sm">
+                    Start
+                    <input name="startLocal" type="datetime-local" required className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base" />
+                  </label>
+                ) : null}
+                <Button type="submit" variant="secondary">
+                  Mark {adminOrderLabel(value as OrderStatus)}
+                </Button>
+              </form>
+            ),
+          )}
         </CardContent>
       </Card>
       <Card>

@@ -18,6 +18,7 @@ export const shootFormSchema = z
   .object({
     realtorMode: z.enum(["existing", "new"]),
     leadId: z.string().trim().optional().default(""),
+    propertyId: z.string().trim().optional(),
     firstName: z.string().trim().max(80).optional().default(""),
     lastName: z.string().trim().max(80).optional().default(""),
     email: z.string().trim().max(200).optional().default(""),

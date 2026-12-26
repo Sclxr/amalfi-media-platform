@@ -1,4 +1,4 @@
-export const PAID_INVOICE_STATUSES = ["PAID"] as const;
+export const PAID_INVOICE_STATUSES = ["PAID", "PARTIALLY_REFUNDED"] as const;
 
 export type InvoiceStatus =
   | "DRAFT"

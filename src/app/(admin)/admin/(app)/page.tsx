@@ -86,6 +86,21 @@ export default async function TodayPage() {
           <Link href={today.uploadHref}>Upload photos</Link>
         </Button>
       </div>
+      {today.requests.length > 0 ? (
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5" aria-labelledby="needs-scheduling">
+          <h2 id="needs-scheduling" className="text-lg font-semibold tracking-tight">Needs scheduling</h2>
+          <div className="mt-2">
+            {today.requests.map((request) => (
+              <Link key={request.id} href={request.href} className="flex min-w-0 items-center justify-between gap-3 border-t border-border py-3 first:border-t-0">
+                <span className="min-w-0">
+                  <Address>{request.address}</Address>
+                  <span className="mt-0.5 block truncate text-sm text-muted-foreground">{request.who} · requested, not scheduled</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-3">
         <section
           className={`min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow)] sm:p-5 ${today.shoots.length === 0 ? "xl:self-start" : ""}`}

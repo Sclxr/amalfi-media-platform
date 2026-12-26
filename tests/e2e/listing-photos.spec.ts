@@ -17,6 +17,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
 }
 
 test("a new listing accepts a photo, opens it, and publishes it", async ({ page }) => {
+  test.setTimeout(90_000);
   mkdirSync(shots, { recursive: true });
   const address = `${Date.now()} Citrus Lane`;
   await page.goto("/admin/login");

@@ -145,6 +145,7 @@ test("a new client claims a gallery, pays, and downloads", async ({ page, browse
 
   await page.getByRole("button", { name: "Create invoice" }).click();
   await expect(page.getByRole("link", { name: /INV-/ }).last()).toBeVisible();
+  await expect(page.getByText("Open").first()).toBeVisible();
 
   await guestPage.goto(galleryUrl);
   await expect(guestPage.getByRole("link", { name: /Invoice INV-/ })).toBeVisible();

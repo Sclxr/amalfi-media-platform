@@ -54,7 +54,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/orders", label: "Orders", icon: ClipboardList },
       { href: "/admin/crm/brokerages", label: "Brokerages", icon: Building2 },
-      { href: "/admin/clients", label: "Clients", icon: Contact },
+      { href: "/admin/clients", label: "Clients", icon: Contact, permission: "settings.manage" },
       { href: "/admin/crm/follow-ups", label: "Follow-ups", icon: Clock },
       { href: "/admin/bookings/availability", label: "Availability", icon: Calendar },
       { href: "/admin/marketing", label: "Marketing", icon: Megaphone },

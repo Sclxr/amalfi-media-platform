@@ -68,13 +68,10 @@ export default async function CampaignPage({
             <Button type="submit">Approve</Button>
           </form>
         ) : null}
-        {campaign.status === "APPROVED" && can(actor, "marketing.send") ? (
-          <form action={action}>
-            <input type="hidden" name="action" value="send" />
-            <Button type="submit" variant="secondary">
-              Send
-            </Button>
-          </form>
+        {campaign.status === "APPROVED" ? (
+          <p className="text-sm text-muted-foreground">
+            Campaign sending is unavailable until a real email provider is implemented and tested. Drafts, approval, templates, and suppression still work.
+          </p>
         ) : null}
       </div>
       <Card>

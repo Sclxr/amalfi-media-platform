@@ -34,11 +34,12 @@ describe("order price", () => {
     expect(parsePriceRows([{ label: "", quantity: "", amount: "" }]).ok).toBe(false);
   });
 
-  it("locks a paid order and an open invoice", () => {
+  it("locks a paid order and leaves an unpaid open invoice editable", () => {
     const empty = { amountPaidCents: 0, amountRefundedCents: 0, payments: [] as { status: string }[] };
     expect(orderPriceLock([])).toBeNull();
     expect(orderPriceLock([{ ...empty, status: "VOID" }])).toBeNull();
-    expect(orderPriceLock([{ ...empty, status: "OPEN" }])).toBe("Void the open invoice before changing the price.");
+    expect(orderPriceLock([{ ...empty, status: "OPEN" }])).toBeNull();
+    expect(orderPriceLock([{ ...empty, status: "DRAFT" }])).toBeNull();
     expect(orderPriceLock([{ ...empty, status: "PAID", amountPaidCents: 12000 }])).toBe("This order already has a recorded payment.");
   });
 });
@@ -95,8 +96,12 @@ describe("listing order price", () => {
       expect(created).toHaveProperty("id");
       const again = await createInvoiceForOrder(actor, order.id);
       expect(again).toMatchObject({ error: "This order already has an invoice. Void it before creating another." });
-      const blocked = await setOrderPrice(actor, property.id, order.id, { mode: "custom", label: "Late", amount: "1" });
-      expect(blocked).toMatchObject({ error: "Void the open invoice before changing the price." });
+      const synced = await setOrderPrice(actor, property.id, order.id, { mode: "custom", label: "Late", amount: "1" });
+      expect(synced).toMatchObject({ ok: true, totalCents: 100 + 2500 - 500 });
+      if ("id" in created && created.id) {
+        const invoice = await prisma.invoice.findUnique({ where: { id: created.id } });
+        expect(invoice?.totalCents).toBe(2100);
+      }
 
       if ("id" in created && created.id) {
         await prisma.invoice.update({ where: { id: created.id }, data: { status: "VOID" } });
