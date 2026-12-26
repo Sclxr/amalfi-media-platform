@@ -2,7 +2,15 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { getActor } from "@/server/auth/guards";
-import { addAvailabilityRule, addBlackout } from "@/server/services/scheduling";
+import {
+  addAvailabilityRule,
+  addBlackout,
+  deleteAvailabilityRule,
+  deleteBlackout,
+  parseMinutes,
+  updateAvailabilityRule,
+  updateBlackout,
+} from "@/server/services/scheduling";
 import { changeOrderStatus, requestBooking, setQuotePrices } from "@/server/services/orders";
 
 async function actorOr(path: string) {
@@ -79,4 +87,44 @@ export async function addBlackoutAction(formData: FormData) {
   const actor = await actorOr("/admin/login");
   await addBlackout(actor, { date: String(formData.get("date") ?? ""), reason: String(formData.get("reason") ?? "") });
   redirect("/admin/bookings/availability");
+}
+
+export async function updateRuleAction(formData: FormData) {
+  const actor = await actorOr("/admin/login");
+  const startMin = parseMinutes(String(formData.get("start") ?? ""));
+  const endMin = parseMinutes(String(formData.get("end") ?? ""));
+  if (startMin === null || endMin === null) redirect("/admin/bookings/availability?notice=Choose%20valid%20times.");
+  const result = await updateAvailabilityRule(actor, {
+    id: String(formData.get("id") ?? ""),
+    weekday: Number(formData.get("weekday")),
+    startMin,
+    endMin,
+  });
+  const notice = "error" in result && result.error ? result.error : "Hours saved.";
+  redirect(`/admin/bookings/availability?notice=${encodeURIComponent(notice)}`);
+}
+
+export async function deleteRuleAction(formData: FormData) {
+  const actor = await actorOr("/admin/login");
+  const result = await deleteAvailabilityRule(actor, String(formData.get("id") ?? ""));
+  const notice = "error" in result && result.error ? result.error : "Hours removed.";
+  redirect(`/admin/bookings/availability?notice=${encodeURIComponent(notice)}`);
+}
+
+export async function updateBlackoutAction(formData: FormData) {
+  const actor = await actorOr("/admin/login");
+  const result = await updateBlackout(actor, {
+    id: String(formData.get("id") ?? ""),
+    date: String(formData.get("date") ?? ""),
+    reason: String(formData.get("reason") ?? ""),
+  });
+  const notice = "error" in result && result.error ? result.error : "Blackout saved.";
+  redirect(`/admin/bookings/availability?notice=${encodeURIComponent(notice)}`);
+}
+
+export async function deleteBlackoutAction(formData: FormData) {
+  const actor = await actorOr("/admin/login");
+  const result = await deleteBlackout(actor, String(formData.get("id") ?? ""));
+  const notice = "error" in result && result.error ? result.error : "Blackout removed.";
+  redirect(`/admin/bookings/availability?notice=${encodeURIComponent(notice)}`);
 }

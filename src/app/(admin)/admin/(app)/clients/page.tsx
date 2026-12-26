@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { forbidden, redirect } from "next/navigation";
 import { trustedAction } from "@/app/(admin)/admin/(app)/billing/actions";
 import { Pagination } from "@/components/data/pagination";
@@ -62,7 +63,9 @@ export default async function ClientsPage({
             <form action={trustedAction} className="flex flex-1 flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-medium">
-                {client.firstName} {client.lastName}
+                <Link className="text-primary" href={`/admin/clients/${client.id}`}>
+                  {client.firstName} {client.lastName}
+                </Link>
               </p>
               <p className="text-muted-foreground">{client.email}</p>
             </div>

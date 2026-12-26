@@ -42,8 +42,8 @@ test("a new listing accepts a photo, opens it, and publishes it", async ({ page 
   await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await page.getByLabel("Gallery file").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Upload photos" }).click();
   await expect(page.getByRole("button", { name: "front.png", exact: true })).toBeVisible({ timeout: 20_000 });
@@ -101,8 +101,8 @@ test("dragging a photo saves the new order", async ({ page }) => {
   await page.getByLabel("ZIP").fill("32804");
   await page.getByRole("button", { name: "Create listing" }).click();
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await page.getByLabel("Gallery file").setInputFiles([
     { name: first, mimeType: "image/png", buffer: png },
     { name: second, mimeType: "image/png", buffer: png },

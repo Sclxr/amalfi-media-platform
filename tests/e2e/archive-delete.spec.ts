@@ -89,8 +89,8 @@ test("an unpaid listing and its photo file can be deleted", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: address })).toBeVisible();
   const listingUrl = page.url();
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await page.getByLabel("Gallery file").setInputFiles({ name: "gone.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Upload photos" }).click();
   await expect(page.getByRole("button", { name: "gone.png", exact: true })).toBeVisible({ timeout: 20_000 });

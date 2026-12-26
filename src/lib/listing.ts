@@ -50,8 +50,9 @@ export function listingStatus(order: ListingOrder | null): ListingStatus {
   return order?.status ?? "NO_SHOOT";
 }
 
-export function listingStatusLabel(status: ListingStatus): string {
+export function listingStatusLabel(status: ListingStatus, isMediaOnly = false): string {
   if (status === "NO_SHOOT") return "No shoot";
+  if (isMediaOnly && (status === "REQUESTED" || status === "QUOTED" || status === "CONFIRMED")) return "Media-only";
   return adminOrderLabel(status);
 }
 

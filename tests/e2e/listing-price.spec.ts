@@ -31,8 +31,8 @@ test("a listing order can take the intro package, a custom price, or line items"
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
 
   await page.getByRole("tab", { name: "Gallery" }).click();
-  await page.getByRole("button", { name: "Create an order for these photos" }).click();
-  await page.getByRole("dialog", { name: "Create an order" }).getByRole("button", { name: "Create order" }).click();
+  await page.getByRole("button", { name: "Create a media-only order for these photos" }).click();
+  await page.getByRole("dialog", { name: "Create a media-only order" }).getByRole("button", { name: "Create media-only order" }).click();
   await expect(page.getByText("No price yet.")).toHaveCount(0);
 
   await page.goto(`${page.url().split("?")[0]}?tab=billing`);

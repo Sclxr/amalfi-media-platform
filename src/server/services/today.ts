@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/actor";
 import { startOfEasternDay } from "@/lib/crumbs";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/server/db/prisma";
+import { listDueFollowUps } from "@/server/services/outreach";
 
 export type TodayShoot = {
   id: string;
@@ -59,7 +60,7 @@ export async function getToday(actor: Actor, now = new Date()) {
     cancelledAt: null,
     status: { notIn: ["CANCELLED", "NO_SHOW"] as ("CANCELLED" | "NO_SHOW")[] },
     startAt: { gte: start },
-    order: { archivedAt: null, property: { archivedAt: null } },
+    order: { archivedAt: null, isMediaOnly: false, property: { archivedAt: null } },
   };
   const shootInclude = {
     order: {
@@ -98,7 +99,7 @@ export async function getToday(actor: Actor, now = new Date()) {
     cancelledAt: null,
     status: "REQUESTED" as const,
     startAt: null,
-    order: { archivedAt: null, status: "REQUESTED" as const, property: { archivedAt: null } },
+    order: { archivedAt: null, isMediaOnly: false, status: "REQUESTED" as const, property: { archivedAt: null } },
   };
   const unpaidWhere = {
     status: { in: ["OPEN", "PARTIALLY_PAID"] as ("OPEN" | "PARTIALLY_PAID")[] },
@@ -132,6 +133,7 @@ export async function getToday(actor: Actor, now = new Date()) {
     readyCount,
     bareListings,
     photosCount,
+    followUps,
   ] = await Promise.all([
     can(actor, "bookings.read")
       ? prisma.booking.findMany({
@@ -201,6 +203,7 @@ export async function getToday(actor: Actor, now = new Date()) {
         })
       : Promise.resolve([]),
     can(actor, "media.read") ? prisma.property.count({ where: photosWhere }) : Promise.resolve(0),
+    can(actor, "crm.read") ? listDueFollowUps(actor, now) : Promise.resolve({ leads: [], tasks: [], count: 0 }),
   ]);
 
   const shoots: TodayShoot[] = bookings.flatMap((booking) => {
@@ -288,5 +291,6 @@ export async function getToday(actor: Actor, now = new Date()) {
     canMarkZelle: can(actor, "billing.write"),
     newShootHref: "/admin/bookings/new",
     uploadHref: needsPhotos[0]?.href ?? galleries[0]?.href ?? "/admin/listings",
+    followUps,
   };
 }

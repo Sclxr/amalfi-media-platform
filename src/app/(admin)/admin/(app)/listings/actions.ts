@@ -21,6 +21,7 @@ import {
 import { createListingInvite } from "@/server/services/invites";
 import { createListing, setListingCover, updateListing } from "@/server/services/listings";
 import { changeOrderStatus, rescheduleBooking, setOrderPrice, setQuotePrices } from "@/server/services/orders";
+import { assignPhotographer } from "@/server/services/staff";
 
 async function actorOrLogin() {
   const actor = await getActor();
@@ -318,12 +319,20 @@ export async function sendListingInviteAction(propertyId: string) {
   return { notice: result.notice };
 }
 
-export async function createListingInviteAction(propertyId: string) {
+export async function createListingInviteAction(propertyId: string, forceNew = false) {
   const actor = await actorOrLogin();
-  const result = await createListingInvite(actor, propertyId);
+  const result = await createListingInvite(actor, propertyId, { forceNew });
   if ("error" in result && result.error) return { error: result.error };
   if (!("url" in result)) return { error: "Could not create an invite link." };
-  return { url: result.url };
+  return { url: result.url, reused: "reused" in result ? result.reused : false };
+}
+
+export async function assignPhotographerAction(propertyId: string, formData: FormData) {
+  const actor = await actorOrLogin();
+  const photographerId = String(formData.get("photographerId") ?? "").trim();
+  const result = await assignPhotographer(actor, String(formData.get("bookingId") ?? ""), photographerId || null);
+  const notice = "error" in result && result.error ? result.error : photographerId ? "Photographer assigned." : "Photographer unassigned.";
+  redirect(withNotice(`/admin/listings/${propertyId}?tab=bookings`, notice));
 }
 
 export async function createListingOrderAction(propertyId: string) {

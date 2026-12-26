@@ -43,6 +43,7 @@ export const envSchema = z
     CARD_FEE_PERCENT: z.string().default("2.9"),
     CARD_FEE_FIXED_CENTS: z.string().default("30"),
     ZELLE_PHONE: z.string().optional(),
+    FOLLOW_UP_ALERTS_ENABLED: z.enum(["true", "false"]).default("false"),
   })
   .superRefine((value, ctx) => {
     try {
@@ -158,6 +159,7 @@ export type ParsedEnv = z.infer<typeof envSchema> & {
   cardFeePercentBps: number;
   cardFeeFixedCents: number;
   zellePhone?: string;
+  followUpAlertsEnabled: boolean;
 };
 
 function pathHasSegment(value: string, segment: string) {
@@ -194,5 +196,6 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
     cardFeePercentBps: fees.percentBps,
     cardFeeFixedCents: fees.fixedCents,
     zellePhone: parsed.ZELLE_PHONE?.trim() || undefined,
+    followUpAlertsEnabled: parsed.FOLLOW_UP_ALERTS_ENABLED === "true",
   };
 }

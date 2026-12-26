@@ -69,6 +69,7 @@ const listingListSelect = {
       updatedAt: true,
       preferredDate: true,
       totalCents: true,
+      isMediaOnly: true,
       bookings: { select: { startAt: true } },
       invoices: {
         select: {
@@ -156,6 +157,7 @@ export type ListingCard = {
   galleryId: string | null;
   invoiceId: string | null;
   hasPhotos: boolean;
+  isMediaOnly: boolean;
 };
 
 function galleriesForCard(
@@ -211,7 +213,8 @@ function toCard(property: ListingRecord | ListingListRecord, now = new Date()): 
     leadId: property.leadId,
     realtorName: property.lead ? `${property.lead.firstName ?? ""} ${property.lead.lastName ?? ""}`.trim() || "Unassigned" : "Unassigned",
     status: listingStatus(order),
-    statusLabel: listingStatusLabel(listingStatus(order)),
+    statusLabel: listingStatusLabel(listingStatus(order), Boolean(source?.isMediaOnly)),
+    isMediaOnly: Boolean(source?.isMediaOnly),
     shootDate: pickShootDate(order, now),
     amountCents,
     paid: Boolean(paidInvoice),
@@ -228,7 +231,7 @@ function toCard(property: ListingRecord | ListingListRecord, now = new Date()): 
 function matchesQueue(card: ListingCard, queue?: string) {
   if (!queue) return true;
   if (queue === "open") return card.status !== "DELIVERED" && card.status !== "CANCELLED" && card.status !== "ARCHIVED";
-  if (queue === "requested") return card.status === "REQUESTED";
+  if (queue === "requested") return card.status === "REQUESTED" && !card.isMediaOnly;
   if (queue === "photos") return !card.hasPhotos;
   if (queue === "ready") return card.hasPhotos && card.status !== "DELIVERED";
   return true;

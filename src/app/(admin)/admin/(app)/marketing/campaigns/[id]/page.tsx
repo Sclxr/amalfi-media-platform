@@ -4,6 +4,7 @@ import { campaignAction } from "@/app/(admin)/admin/(app)/marketing/actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ArchivedBanner } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CAN_SPAM_ADDRESS_LINES, listUnsubscribeHeaders } from "@/lib/canspam";
@@ -73,6 +74,18 @@ export default async function CampaignPage({
             Campaign sending is unavailable until a real email provider is implemented and tested. Drafts, approval, templates, and suppression still work.
           </p>
         ) : null}
+        {campaign.status === "DRAFT" || campaign.status === "PENDING_APPROVAL" || campaign.status === "APPROVED" ? (
+          <ConfirmDialog
+            title="Cancel campaign"
+            body={`Cancel ${campaign.name}? It stays in the list as cancelled and will not send.`}
+            confirmLabel="Cancel campaign"
+            destructive
+            action={action}
+            hidden={{ action: "cancel" }}
+            trigger={<Button type="button" variant="destructive">Cancel</Button>}
+          />
+        ) : null}
+        {campaign.status === "CANCELLED" ? <p className="text-sm text-muted-foreground">This campaign is cancelled.</p> : null}
       </div>
       <Card>
         <CardHeader>

@@ -14,6 +14,7 @@ import { previewObjectKey, watermarkedPreview } from "@/lib/preview-image";
 import { sendTransactional } from "@/server/email/send";
 import { logger } from "@/server/logger";
 import { createListingInvite } from "@/server/services/invites";
+import { isGalleryPhoto } from "@/lib/gallery-media";
 import { deliveryGalleryId, pickUploadGallery, pickUploadOrder } from "@/lib/listing";
 import { pageWindow, parsePage, parsePageSize, toPageResult } from "@/lib/pagination";
 
@@ -106,22 +107,24 @@ export async function registerUpload(
   if (!can(actor, "media.write")) throw new Error("Forbidden");
   const gallery = await prisma.gallery.findUnique({ where: { id: galleryId } });
   if (!gallery) return { error: "That gallery was not found." as const };
-  const isPhoto = !input.mimeType.startsWith("video/");
+  if (!isGalleryPhoto({ mimeType: input.mimeType, fileName: input.fileName })) {
+    const env = getEnv();
+    if (env.MEDIA_ROOT) await deleteMediaFile(env.MEDIA_ROOT, input.key);
+    return { error: "Gallery uploads are photos only. Video and document files are not available yet." as const };
+  }
   let previewKey: string | null = null;
-  if (isPhoto) {
-    try {
-      previewKey = await storeWatermarkedPreview(input.key);
-    } catch {
-      const env = getEnv();
-      if (env.MEDIA_ROOT) await deleteMediaFile(env.MEDIA_ROOT, input.key);
-      return { error: "This photo could not be prepared for preview." as const };
-    }
+  try {
+    previewKey = await storeWatermarkedPreview(input.key);
+  } catch {
+    const env = getEnv();
+    if (env.MEDIA_ROOT) await deleteMediaFile(env.MEDIA_ROOT, input.key);
+    return { error: "This photo could not be prepared for preview." as const };
   }
   const last = await prisma.mediaAsset.aggregate({ where: { galleryId }, _max: { sortOrder: true } });
   const asset = await prisma.mediaAsset.create({
     data: {
       galleryId,
-      kind: isPhoto ? "PHOTO" : "VIDEO",
+      kind: "PHOTO",
       status: "READY",
       storageKey: input.key,
       previewKey,
@@ -309,16 +312,18 @@ export async function replaceGalleryPhoto(
   if (!asset) return { error: "That photo was not found." as const };
   const previousKey = asset.storageKey;
   const previousPreview = asset.previewKey;
-  const isPhoto = !input.mimeType.startsWith("video/");
+  if (!isGalleryPhoto({ mimeType: input.mimeType, fileName: input.fileName })) {
+    const env = getEnv();
+    if (env.MEDIA_ROOT && input.key !== previousKey) await deleteMediaFile(env.MEDIA_ROOT, input.key);
+    return { error: "Gallery uploads are photos only. Video and document files are not available yet." as const };
+  }
   let previewKey: string | null = null;
-  if (isPhoto) {
-    try {
-      previewKey = await storeWatermarkedPreview(input.key);
-    } catch {
-      const env = getEnv();
-      if (env.MEDIA_ROOT && input.key !== previousKey) await deleteMediaFile(env.MEDIA_ROOT, input.key);
-      return { error: "This photo could not be prepared for preview." as const };
-    }
+  try {
+    previewKey = await storeWatermarkedPreview(input.key);
+  } catch {
+    const env = getEnv();
+    if (env.MEDIA_ROOT && input.key !== previousKey) await deleteMediaFile(env.MEDIA_ROOT, input.key);
+    return { error: "This photo could not be prepared for preview." as const };
   }
   await prisma.mediaAsset.update({
     where: { id: asset.id },
@@ -328,7 +333,7 @@ export async function replaceGalleryPhoto(
       fileName: input.fileName,
       mimeType: input.mimeType || "application/octet-stream",
       sizeBytes: BigInt(input.sizeBytes),
-      kind: input.mimeType.startsWith("video/") ? "VIDEO" : "PHOTO",
+      kind: "PHOTO",
       status: "READY",
     },
   });
@@ -390,8 +395,9 @@ export async function prepareListingGallery(actor: Actor, propertyId: string, in
         clientId: property.clientId,
         propertyId: property.id,
         status: "REQUESTED",
+        isMediaOnly: true,
         internalNotes: "listing-photos",
-        history: { create: { toStatus: "REQUESTED", actorId: actor.id, note: "Created so listing photos have an order." } },
+        history: { create: { toStatus: "REQUESTED", actorId: actor.id, note: "Created as a media-only order for listing photos." } },
       },
     });
     return createGallery(actor, { orderId: order.id, title: property.addressLine1 });
@@ -477,6 +483,35 @@ export async function setTrustedDownloads(actor: Actor, clientId: string, allow:
     entityType: "Client",
     entityId: clientId,
     after: { allowUnpaidDownloads: allow },
+  });
+}
+
+export async function getClientRecord(actor: Actor, id: string) {
+  if (!can(actor, "settings.manage")) throw new Error("Forbidden");
+  return prisma.client.findUnique({
+    where: { id },
+    include: {
+      user: { select: { id: true, email: true, emailVerified: true, disabledAt: true } },
+      brokerage: true,
+      lead: { select: { id: true, firstName: true, lastName: true, email: true, status: true } },
+      properties: {
+        where: { archivedAt: null },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, addressLine1: true, city: true, zip: true, lead: { select: { id: true, firstName: true, lastName: true } } },
+      },
+      orders: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, number: true, status: true, isMediaOnly: true, property: { select: { id: true, addressLine1: true } } },
+      },
+      invoices: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, number: true, status: true, totalCents: true, order: { select: { property: { select: { addressLine1: true } } } } },
+      },
+      galleries: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, title: true, status: true, property: { select: { id: true, addressLine1: true } } },
+      },
+    },
   });
 }
 
