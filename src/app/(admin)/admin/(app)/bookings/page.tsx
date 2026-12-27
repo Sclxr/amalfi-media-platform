@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/data/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { calendarHref, parseCalendarDate, parseCalendarView, shiftCalendarDate } from "@/lib/calendar";
 import { formatDateTime } from "@/lib/dates";
 import { getActor } from "@/server/auth/guards";
@@ -73,7 +75,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               name="date"
               defaultValue={date}
               aria-label="Calendar date"
-              className="mt-1 block h-12 rounded-xl border border-border bg-card px-3 text-base"
+              className={`mt-1 block ${controlClass}`}
             />
           </label>
           <Button type="submit" variant="secondary">
@@ -86,7 +88,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           <CardTitle>{view[0]?.toUpperCase()}{view.slice(1)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {bookings.length === 0 ? <p className="text-muted-foreground">Nothing on the calendar in this range.</p> : null}
+          {bookings.length === 0 ? <EmptyState title="Nothing on the calendar" body="No shoots fall in this range. Book a new shoot or pick another date." /> : null}
           {bookings.map((booking) => (
             <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3">
               <div>

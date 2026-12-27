@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createInvoiceAction } from "@/app/(admin)/admin/(app)/billing/actions";
+import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { Pagination } from "@/components/data/pagination";
 import { StatusBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { formatCents } from "@/lib/money";
 import { getActor } from "@/server/auth/guards";
@@ -36,10 +39,10 @@ export default async function BillingPage({
             : "Stripe is not configured. Invoices can still be created. Checkout stays off until keys are set."}
         </p>
       </div>
-      {query.notice ? <p className="text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <form className="grid gap-3 md:grid-cols-[1fr_180px_auto]" method="get">
         <Input name="q" defaultValue={query.q ?? ""} placeholder="Search invoice, realtor, or address" aria-label="Search billing" />
-        <select name="status" defaultValue={query.status ?? ""} aria-label="Invoice status" className="h-12 rounded-xl border border-border bg-card px-3 text-base">
+        <select name="status" defaultValue={query.status ?? ""} aria-label="Invoice status" className={controlClass}>
           <option value="">All invoices</option>
           <option value="DRAFT">Draft</option>
           <option value="OPEN">Open</option>
@@ -56,7 +59,7 @@ export default async function BillingPage({
           <CardTitle>Invoices</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {invoices.items.length === 0 ? <p className="text-muted-foreground">No invoices match.</p> : null}
+          {invoices.items.length === 0 ? <EmptyState title="No invoices match" body="Try another search, or create an invoice from a listing." /> : null}
           {invoices.items.map((invoice) => {
             const address = invoice.order?.property?.addressLine1;
             const listingHref = invoice.order?.property ? `/admin/listings/${invoice.order.property.id}?tab=billing` : null;
@@ -84,7 +87,7 @@ export default async function BillingPage({
         <form action={createInvoiceAction} className="flex flex-wrap items-end gap-3">
           <label className="block w-full min-w-0 text-sm">
             Order
-            <select name="orderId" className="mt-1 block h-12 w-full max-w-full rounded-xl border border-border bg-card px-3" required>
+            <select name="orderId" className={`mt-1 block ${controlClass}`} required>
               {orders.map((order) => (
                 <option key={order.id} value={order.id}>
                   {order.property.addressLine1}

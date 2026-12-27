@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0 — 2026-12-26
+
+### Changed
+
+- Staff screens say Realtor for pipeline records and Client only for portal accounts. Billing is the one name for invoices. Listing create and edit share every property type. Templates open from the list for editing. Empty lists and notices use the same chrome. Archive and API-key revoke ask first. Invoice detail uses a status badge. Forgot-password and reset-password include the theme toggle. Unused overview charts and leftover gallery helpers are gone. Campaign send stays unavailable.
+
 ## 0.29.0 — 2026-12-26
 
 ### Added

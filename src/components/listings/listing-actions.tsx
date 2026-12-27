@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listingNextLabel, type ListingNextAction } from "@/lib/listing-next";
-import { PROPERTY_TYPE_LABELS, propertyTypeLabel } from "@/lib/listing";
+import { controlClass } from "@/components/ui/control";
+import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES, propertyTypeLabel } from "@/lib/listing";
 
 const gold = "border border-[#d4bc8c] bg-[#111111] text-[#d4bc8c] hover:bg-[#1c1c1c]";
 const itemClass = "flex min-h-12 w-full items-center rounded-xl px-3 text-left hover:bg-accent";
@@ -232,7 +233,7 @@ export function ListingActions({
         <form action={updateListingAction.bind(null, propertyId)} className="grid gap-3">
           <label className="space-y-2 text-sm">
             <span>Realtor</span>
-            <select name="leadId" defaultValue={editor.leadId} required className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base">
+            <select name="leadId" defaultValue={editor.leadId} required className={controlClass}>
               {realtors.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -264,10 +265,10 @@ export function ListingActions({
           </div>
           <label className="space-y-2 text-sm">
             <span>Property type</span>
-            <select name="propertyType" defaultValue={editor.propertyType} className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base">
-              {Object.entries(PROPERTY_TYPE_LABELS).map(([value, typeLabel]) => (
+            <select name="propertyType" defaultValue={editor.propertyType} className={controlClass} aria-label="Property type">
+              {PROPERTY_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {typeLabel}
+                  {PROPERTY_TYPE_LABELS[value]}
                 </option>
               ))}
             </select>

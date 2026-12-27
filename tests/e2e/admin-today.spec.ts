@@ -29,7 +29,7 @@ test("today shows the jobs and the seed listing that still needs photos", async 
   await expect(nav.getByRole("link", { name: "Today", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Shoots" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Listings" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Money" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Billing" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Realtors", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Orders" })).toHaveCount(0);
 
@@ -55,7 +55,7 @@ test("today shows the jobs and the seed listing that still needs photos", async 
   const mobile = page.getByRole("navigation", { name: "Admin mobile" });
   await expect(mobile.getByRole("link", { name: "Today" })).toBeVisible();
   await expect(mobile.getByRole("link", { name: "Shoots" })).toBeVisible();
-  await expect(mobile.getByRole("link", { name: "Money" })).toBeVisible();
+  await expect(mobile.getByRole("link", { name: "Billing" })).toBeVisible();
   await expect(mobile.getByRole("link", { name: "Realtors" })).toBeVisible();
   await mobile.getByRole("link", { name: "Realtors" }).click();
   await expect(page.getByRole("heading", { name: "Realtors" })).toBeVisible();

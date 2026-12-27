@@ -59,14 +59,6 @@ function bestInvoiceStatus(invoices: { status: string; createdAt: Date; amountRe
   );
 }
 
-export async function listGalleries(actor: Actor) {
-  if (!can(actor, "media.read")) throw new Error("Forbidden");
-  return prisma.gallery.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { client: true, property: true, assets: true },
-  });
-}
-
 export async function getGalleryForStaff(actor: Actor, id: string) {
   if (!can(actor, "media.read")) throw new Error("Forbidden");
   return prisma.gallery.findUnique({
@@ -165,33 +157,6 @@ export async function deleteGalleryPhoto(actor: Actor, propertyId: string, asset
     after: { galleryId: asset.galleryId, fileName: asset.fileName },
   });
   return { ok: true as const };
-}
-
-export async function moveGalleryPhoto(actor: Actor, propertyId: string, assetId: string, direction: "earlier" | "later") {
-  if (!can(actor, "media.write")) throw new Error("Forbidden");
-  const asset = await prisma.mediaAsset.findFirst({ where: { id: assetId, gallery: { propertyId } } });
-  if (!asset) return { error: "That photo was not found." as const };
-  const siblings = await prisma.mediaAsset.findMany({
-    where: { galleryId: asset.galleryId, kind: "PHOTO", status: "READY" },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
-  const index = siblings.findIndex((item) => item.id === asset.id);
-  const neighbor = direction === "earlier" ? index - 1 : index + 1;
-  if (index < 0 || neighbor < 0 || neighbor >= siblings.length) return { ok: true as const };
-  const ordered = siblings.map((item, position) => ({ id: item.id, sortOrder: position }));
-  const current = ordered[index]?.sortOrder ?? index;
-  const next = ordered[neighbor]?.sortOrder ?? neighbor;
-  ordered[index] = { id: siblings[index]!.id, sortOrder: next };
-  ordered[neighbor] = { id: siblings[neighbor]!.id, sortOrder: current };
-  await prisma.$transaction(
-    ordered.map((item) => prisma.mediaAsset.update({ where: { id: item.id }, data: { sortOrder: item.sortOrder } })),
-  );
-  return { ok: true as const };
-}
-
-/** Latest non-cancelled order and its newest gallery. Does not create an order. */
-export async function ensureListingUploadGallery(actor: Actor, propertyId: string) {
-  return prepareListingGallery(actor, propertyId, {});
 }
 
 export async function publishGallery(actor: Actor, id: string) {

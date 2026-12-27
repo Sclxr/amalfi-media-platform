@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES } from "@/lib/listing";
 
 export function ListingForm({
   leadId,
@@ -58,12 +59,12 @@ export function ListingForm({
       </div>
       <label className="space-y-2 text-sm">
         <span>Property type</span>
-        <select name="propertyType" defaultValue="SINGLE_FAMILY" className={controlClass}>
-          <option value="SINGLE_FAMILY">Single family</option>
-          <option value="CONDO">Condo</option>
-          <option value="TOWNHOUSE">Townhouse</option>
-          <option value="LAND">Land</option>
-          <option value="COMMERCIAL">Commercial</option>
+        <select name="propertyType" defaultValue="SINGLE_FAMILY" className={controlClass} aria-label="Property type">
+          {PROPERTY_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {PROPERTY_TYPE_LABELS[type]}
+            </option>
+          ))}
         </select>
       </label>
       {needsEmail ? (

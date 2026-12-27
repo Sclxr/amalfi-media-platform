@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/data/empty-state";
 import { TemplateForm } from "@/components/forms/template-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActor } from "@/server/auth/guards";
@@ -22,10 +23,15 @@ export default async function TemplatesPage() {
           <CardTitle>Saved</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          {templates.length === 0 ? <p className="text-muted-foreground">No templates yet.</p> : null}
+          {templates.length === 0 ? (
+            <EmptyState title="No templates yet" body="Save a subject and body so campaigns can reuse the same copy." />
+          ) : null}
           {templates.map((template) => (
             <p key={template.id}>
-              <span className="font-medium">{template.key}</span> · {template.subject}
+              <Link className="font-medium text-primary" href={`/admin/marketing/templates/${template.id}`}>
+                {template.key}
+              </Link>{" "}
+              · {template.subject}
             </p>
           ))}
         </CardContent>

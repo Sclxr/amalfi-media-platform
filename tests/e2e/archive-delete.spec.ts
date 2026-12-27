@@ -35,12 +35,13 @@ async function signIn(page: Page, email: string) {
 }
 
 test("a listing can be archived, found, and restored", async ({ page }) => {
+  test.setTimeout(60_000);
   mkdirSync(shots, { recursive: true });
   const address = `${Date.now()} Archive Road`;
   await signIn(page, "eathen@amalfimedia.xyz");
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32809");
@@ -63,6 +64,12 @@ test("a listing can be archived, found, and restored", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: `Actions for ${address}` }).click();
   await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(page.getByRole("dialog", { name: `Archive ${address}` })).toBeVisible();
+  await page.getByRole("dialog", { name: `Archive ${address}` }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: address })).toBeVisible();
+  await page.getByRole("button", { name: `Actions for ${address}` }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await page.getByRole("dialog", { name: `Archive ${address}` }).getByRole("button", { name: "Archive" }).click();
   await expect(page.getByRole("heading", { name: address })).toHaveCount(0);
   await page.getByRole("link", { name: "Archived" }).click();
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
@@ -71,7 +78,8 @@ test("a listing can be archived, found, and restored", async ({ page }) => {
   await page.screenshot({ path: `${shots}/archive-filter-dark.png`, fullPage: true });
   await page.getByRole("button", { name: `Actions for ${address}` }).click();
   await page.getByRole("menuitem", { name: "Restore" }).click();
-  await page.goto("/admin/listings");
+  await expect(page.getByText("Restored.")).toBeVisible();
+  await page.goto(`/admin/listings?q=${encodeURIComponent(address)}`);
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
 });
 
@@ -81,7 +89,7 @@ test("an unpaid listing and its photo file can be deleted", async ({ page }) => 
   await signIn(page, "eathen@amalfimedia.xyz");
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32810");

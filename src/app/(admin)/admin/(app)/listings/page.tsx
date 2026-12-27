@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Camera } from "lucide-react";
+import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
 import { SelectBox, SelectMode } from "@/components/selection/select-mode";
 import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { LISTING_STATUSES, listingStatusLabel } from "@/lib/listing";
 import { listingCardNote } from "@/lib/listing-next";
@@ -53,7 +56,7 @@ export default async function ListingsPage({
           ) : null}
         </div>
       </div>
-      {params.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{params.notice}</p> : null}
+      {params.notice ? <NoticeBanner>{params.notice}</NoticeBanner> : null}
       <form className="grid gap-3 md:grid-cols-[1fr_220px_auto]" method="get">
         {params.queue ? <input type="hidden" name="queue" value={params.queue} /> : null}
         {params.view ? <input type="hidden" name="view" value={params.view} /> : null}
@@ -62,7 +65,7 @@ export default async function ListingsPage({
           name="status"
           defaultValue={params.status ?? ""}
           aria-label="Status"
-          className="h-12 rounded-xl border border-border bg-card px-3 text-base"
+          className={controlClass}
         >
           <option value="">All statuses</option>
           {LISTING_STATUSES.map((status) => (
@@ -76,7 +79,7 @@ export default async function ListingsPage({
         </Button>
       </form>
       {listings.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No listings match.</p>
+        <EmptyState title="No listings match" body="Try another search, or add a listing for a realtor." />
       ) : (
         <SelectMode kind="listing" returnTo={returnTo} canArchive={can(actor, "orders.write")}>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -95,7 +95,7 @@ test("phase 3 availability, catalog, staff, audit, clients, follow-ups, and camp
   const address = `${stamp} Trusted Lane`;
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32801");
@@ -198,7 +198,7 @@ test("photographer assignment and ready-for-delivery lifecycle", async ({ page }
   const start = await page.locator('input[name="startLocal"]').inputValue();
   await page.getByRole("button", { name: "Save shoot" }).click();
   await expect(page.getByTestId("shoot-booked")).toBeVisible();
-  await page.getByRole("tab", { name: "Bookings" }).click();
+  await page.getByRole("tab", { name: "Shoots" }).click();
   await page.getByLabel(/Photographer for order/).selectOption({ label: "Avery Cole" });
   await page.getByRole("button", { name: "Save photographer" }).click();
   await expect(page.getByText("Photographer assigned.")).toBeVisible();

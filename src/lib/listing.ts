@@ -88,7 +88,20 @@ export function pickUploadGallery(
 
 export type ListingCover = { galleryId: string; assetId: string; key: string };
 
-export const PROPERTY_TYPE_LABELS: Record<string, string> = {
+export const PROPERTY_TYPES = [
+  "SINGLE_FAMILY",
+  "CONDO",
+  "TOWNHOUSE",
+  "MULTI_FAMILY",
+  "LAND",
+  "COMMERCIAL",
+  "RENTAL",
+  "OTHER",
+] as const;
+
+export type PropertyTypeValue = (typeof PROPERTY_TYPES)[number];
+
+export const PROPERTY_TYPE_LABELS: Record<PropertyTypeValue, string> = {
   SINGLE_FAMILY: "Single family",
   CONDO: "Condo",
   TOWNHOUSE: "Townhouse",
@@ -100,7 +113,9 @@ export const PROPERTY_TYPE_LABELS: Record<string, string> = {
 };
 
 export function propertyTypeLabel(value: string): string {
-  return PROPERTY_TYPE_LABELS[value] ?? "Other";
+  return (PROPERTY_TYPES as readonly string[]).includes(value)
+    ? PROPERTY_TYPE_LABELS[value as PropertyTypeValue]
+    : "Other";
 }
 
 /** Move one id so it occupies the index of another id. Unknown ids are left in place. */

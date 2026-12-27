@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/data/empty-state";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { ArchiveView } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
 import { SelectBox, SelectMode } from "@/components/selection/select-mode";
 import { StatusBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/dates";
 import { realtorContactLine, realtorName } from "@/lib/realtor-contact";
@@ -37,7 +39,7 @@ export default async function LeadsPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Realtors</h1>
-          <p className="mt-2 text-muted-foreground">Leads, follow-ups, and brokerage relationships.</p>
+          <p className="mt-2 text-muted-foreground">Follow-ups and brokerage relationships.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="secondary">
@@ -54,10 +56,10 @@ export default async function LeadsPage({
       <div className="flex flex-wrap items-center gap-3">
         <ArchiveView href="/admin/crm/leads" view={params.view} />
       </div>
-      {params.notice ? <p className="text-sm">{params.notice}</p> : null}
+      {params.notice ? <NoticeBanner>{params.notice}</NoticeBanner> : null}
       <form className="grid gap-3 md:grid-cols-[1fr_180px_220px_auto]" method="get">
         <Input name="q" defaultValue={params.q ?? ""} placeholder="Search name, email, phone, city" aria-label="Search realtors" />
-        <select name="status" defaultValue={params.status ?? ""} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Status">
+        <select name="status" defaultValue={params.status ?? ""} className={controlClass} aria-label="Status">
           <option value="">All statuses</option>
           {LEAD_STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -65,7 +67,7 @@ export default async function LeadsPage({
             </option>
           ))}
         </select>
-        <select name="brokerageId" defaultValue={params.brokerageId ?? ""} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Brokerage">
+        <select name="brokerageId" defaultValue={params.brokerageId ?? ""} className={controlClass} aria-label="Brokerage">
           <option value="">All brokerages</option>
           {brokerages.map((brokerage) => (
             <option key={brokerage.id} value={brokerage.id}>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { forbidden, notFound, redirect } from "next/navigation";
 import { trustedAction } from "@/app/(admin)/admin/(app)/billing/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { SetCrumb } from "@/components/shell/crumbs";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default async function ClientDetailPage({
         <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
         <p className="mt-2 text-muted-foreground">{client.email}</p>
       </div>
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

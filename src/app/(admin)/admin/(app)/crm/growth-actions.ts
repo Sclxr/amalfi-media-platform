@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
+import { dateInputToUtc } from "@/lib/dates";
 import { guessImportMapping, type ImportField, IMPORT_FIELDS } from "@/lib/import-preview";
 import { getActor } from "@/server/auth/guards";
 import { commitImport, buildImportPreview } from "@/server/services/import-leads";
@@ -106,7 +107,8 @@ export async function logActivityAction(leadId: string, formData: FormData) {
   const actor = await actorOrLogin();
   const summary = String(formData.get("summary") ?? "").trim();
   if (!summary) redirect(`/admin/crm/leads/${leadId}?notice=activity`);
-  await logLeadActivity(actor, leadId, { type: String(formData.get("type") ?? "NOTE"), summary });
+  const result = await logLeadActivity(actor, leadId, { type: String(formData.get("type") ?? "NOTE"), summary });
+  if ("error" in result && result.error) redirect(`/admin/crm/leads/${leadId}?notice=${encodeURIComponent(result.error)}`);
   redirect(`/admin/crm/leads/${leadId}`);
 }
 
@@ -114,8 +116,9 @@ export async function createTaskAction(leadId: string, formData: FormData) {
   const actor = await actorOrLogin();
   const note = String(formData.get("note") ?? "").trim();
   const due = String(formData.get("dueAt") ?? "");
-  if (!note || !due) redirect(`/admin/crm/leads/${leadId}`);
-  await createTask(actor, { leadId, note, dueAt: new Date(`${due}T15:00:00.000Z`) });
+  const dueAt = dateInputToUtc(due);
+  if (!note || !dueAt) redirect(`/admin/crm/leads/${leadId}?notice=${encodeURIComponent("Enter a follow-up and a due date.")}`);
+  await createTask(actor, { leadId, note, dueAt });
   redirect(`/admin/crm/follow-ups`);
 }
 

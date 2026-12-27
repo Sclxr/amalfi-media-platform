@@ -29,7 +29,7 @@ test("a new listing accepts a photo, opens it, and publishes it", async ({ page 
 
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32803");
@@ -67,7 +67,7 @@ test("a new listing accepts a photo, opens it, and publishes it", async ({ page 
     { name: "mobile", width: 390, height: 844 },
   ] as const;
   for (const tab of tabs) {
-    await page.getByRole("tab", { name: tab === "billing" ? "Orders & Billing" : tab[0]!.toUpperCase() + tab.slice(1) }).click();
+    await page.getByRole("tab", { name: tab === "billing" ? "Orders & Billing" : tab === "bookings" ? "Shoots" : tab[0]!.toUpperCase() + tab.slice(1) }).click();
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
       for (const viewport of viewports) {
@@ -95,7 +95,7 @@ test("dragging a photo saves the new order", async ({ page }) => {
   await expect(page.getByTestId("overview")).toBeVisible();
   await page.goto("/admin/crm/leads");
   await page.getByRole("link", { name: "Jordan Hale" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32804");
@@ -111,9 +111,9 @@ test("dragging a photo saves the new order", async ({ page }) => {
   const grid = page.getByTestId("listing-photos");
   await expect(grid.getByRole("button", { name: first, exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(grid.getByRole("button", { name: second, exact: true })).toBeVisible();
-  const saved = page.waitForURL(/[?&]photos=/);
   await dragPhoto(page, second, first);
-  await saved;
+  await expect(page).toHaveURL(/tab=gallery/);
+  await expect(page).not.toHaveURL(/[?&]photos=/);
   await expect(page.getByTestId("listing-photos").getByRole("button").nth(0)).toHaveAccessibleName(second);
   await page.reload();
   await expect(page.getByTestId("listing-photos").getByRole("button").nth(0)).toHaveAccessibleName(second);

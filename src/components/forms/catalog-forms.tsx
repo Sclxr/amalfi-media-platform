@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import type { ActionState } from "@/app/(admin)/admin/(app)/crm/actions";
 
@@ -22,7 +23,7 @@ export function PackageEditor({
       <Input name="durationMin" type="number" defaultValue={item.durationMin} aria-label="Duration minutes" />
       <Input name="maxSqft" defaultValue={item.maxSqft ?? ""} aria-label="Max square feet" placeholder="sqft" />
       <div className="flex items-center gap-2">
-        <select name="active" defaultValue={String(item.active)} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Active">
+        <select name="active" defaultValue={String(item.active)} className={controlClass} aria-label="Active">
           <option value="true">Active</option>
           <option value="false">Hidden</option>
         </select>
@@ -47,12 +48,12 @@ export function ServiceEditor({
     <form action={formAction} className="grid gap-3 border-t border-border py-4 md:grid-cols-5">
       <input type="hidden" name="id" value={item.id} />
       <Input name="name" defaultValue={item.name} aria-label="Add-on name" />
-      <select name="pricingMode" defaultValue={item.pricingMode} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Pricing mode">
+      <select name="pricingMode" defaultValue={item.pricingMode} className={controlClass} aria-label="Pricing mode">
         <option value="QUOTE">Quote</option>
         <option value="FIXED">Fixed</option>
       </select>
       <Input name="price" defaultValue={item.priceCents === null ? "" : (item.priceCents / 100).toFixed(2)} aria-label="Price" placeholder="Price if fixed" />
-      <select name="active" defaultValue={String(item.active)} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Active">
+      <select name="active" defaultValue={String(item.active)} className={controlClass} aria-label="Active">
         <option value="true">Active</option>
         <option value="false">Hidden</option>
       </select>
@@ -78,7 +79,7 @@ export function AreaEditor({
       <Input name="name" defaultValue={item.name} aria-label="Zone name" />
       <Input name="zipCodes" defaultValue={item.zipCodes.join(", ")} aria-label="ZIP codes" />
       <Input name="travelFee" defaultValue={(item.travelFeeCents / 100).toFixed(2)} aria-label="Travel fee" />
-      <select name="active" defaultValue={String(item.active)} className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="Active">
+      <select name="active" defaultValue={String(item.active)} className={controlClass} aria-label="Active">
         <option value="true">Active</option>
         <option value="false">Hidden</option>
       </select>
@@ -104,7 +105,7 @@ export function PackageCreateForm({
       <Input name="durationMin" type="number" defaultValue={60} aria-label="New package duration minutes" />
       <Input name="maxSqft" aria-label="New package max square feet" placeholder="sqft" />
       <div className="flex items-center gap-2">
-        <select name="active" defaultValue="true" className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="New package active">
+        <select name="active" defaultValue="true" className={controlClass} aria-label="New package active">
           <option value="true">Active</option>
           <option value="false">Hidden</option>
         </select>
@@ -126,12 +127,12 @@ export function ServiceCreateForm({
   return (
     <form action={formAction} className="grid gap-3 border-t border-border py-4 md:grid-cols-5">
       <Input name="name" aria-label="New add-on name" placeholder="Add-on name" required />
-      <select name="pricingMode" defaultValue="QUOTE" className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="New add-on pricing mode">
+      <select name="pricingMode" defaultValue="QUOTE" className={controlClass} aria-label="New add-on pricing mode">
         <option value="QUOTE">Quote</option>
         <option value="FIXED">Fixed</option>
       </select>
       <Input name="price" aria-label="New add-on price" placeholder="Price if fixed" />
-      <select name="active" defaultValue="true" className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="New add-on active">
+      <select name="active" defaultValue="true" className={controlClass} aria-label="New add-on active">
         <option value="true">Active</option>
         <option value="false">Hidden</option>
       </select>
@@ -154,7 +155,7 @@ export function AreaCreateForm({
       <Input name="name" aria-label="New zone name" placeholder="Zone name" required />
       <Input name="zipCodes" aria-label="New zone ZIP codes" placeholder="32801, 32803" />
       <Input name="travelFee" aria-label="New zone travel fee" placeholder="0.00" required />
-      <select name="active" defaultValue="true" className="h-12 rounded-xl border border-border bg-card px-3 text-base" aria-label="New zone active">
+      <select name="active" defaultValue="true" className={controlClass} aria-label="New zone active">
         <option value="true">Active</option>
         <option value="false">Hidden</option>
       </select>

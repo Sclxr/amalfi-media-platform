@@ -1,4 +1,5 @@
 import { forbidden, redirect } from "next/navigation";
+import { EmptyState } from "@/components/data/empty-state";
 import { Pagination } from "@/components/data/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export default async function AuditPage({
         </Button>
       </form>
       <div className="space-y-3 text-sm">
-        {logs.items.length === 0 ? <p className="text-muted-foreground">No audit entries match.</p> : null}
+        {logs.items.length === 0 ? <EmptyState title="No audit entries match" body="Try another search, or clear the action filter." /> : null}
         {logs.items.map((entry) => (
           <div key={entry.id} className="rounded-xl border border-border p-3">
             <p className="font-medium">{entry.action}</p>

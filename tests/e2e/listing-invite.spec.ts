@@ -34,7 +34,7 @@ test("an admin can copy an invite and a new account claims that gallery", async 
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Create realtor" }).click();
   await expect(page.getByRole("heading", { name: "Riley Chen" })).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await page.getByRole("link", { name: "Add listing" }).click();
   await page.getByLabel("Address").fill(address);
   await page.getByLabel("ZIP").fill("32801");

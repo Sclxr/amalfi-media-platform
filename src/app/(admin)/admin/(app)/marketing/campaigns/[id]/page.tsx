@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { campaignAction } from "@/app/(admin)/admin/(app)/marketing/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ArchivedBanner } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
@@ -55,7 +56,7 @@ export default async function CampaignPage({
         </div>
         <p className="mt-2 text-muted-foreground">{campaign.subject}</p>
       </div>
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <div className="flex flex-wrap gap-2">
         {campaign.status === "DRAFT" ? (
           <form action={action}>

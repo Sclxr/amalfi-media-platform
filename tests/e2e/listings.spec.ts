@@ -52,7 +52,7 @@ test("admin creates a listing from a realtor and finds it everywhere", async ({ 
 
   await page.getByRole("link", { name: "Jordan Hale" }).click();
   await expect(page.getByRole("heading", { name: "Jordan Hale" })).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Listings" }).click();
+  await page.getByRole("main").getByRole("tab", { name: "Listings" }).click();
   await expect(page.getByText("1842 Lake Conway Shore")).toBeVisible();
   await page.screenshot({ path: `${shots}/realtor-listings-light.png`, fullPage: true });
   await setTheme(page, "dark");

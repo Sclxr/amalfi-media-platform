@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { completeTaskAction } from "@/app/(admin)/admin/(app)/crm/growth-actions";
+import { EmptyState } from "@/components/data/empty-state";
 import { StatusBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { formatDate } from "@/lib/dates";
 import { getActor } from "@/server/auth/guards";
 import { listFollowUpQueue } from "@/server/services/outreach";
@@ -26,7 +28,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
           <CardTitle>Queue</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {leads.length === 0 ? <p className="text-sm text-muted-foreground">Nothing is due.</p> : null}
+          {leads.length === 0 ? <EmptyState title="Nothing is due" body="Realtors with a follow-up in the next seven days appear here." /> : null}
           {leads.map((lead) => (
             <div key={lead.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <div>
@@ -51,7 +53,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
             <form method="get" className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
                 Show
-                <select name="owner" defaultValue={scope} aria-label="Task owner filter" className="mt-1 block h-12 rounded-xl border border-border bg-card px-3">
+                <select name="owner" defaultValue={scope} aria-label="Task owner filter" className={`mt-1 block ${controlClass}`}>
                   <option value="mine">My tasks</option>
                   <option value="all">All users</option>
                   {owners.map((owner) => (
@@ -68,7 +70,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
           ) : (
             <p className="text-sm text-muted-foreground">Showing my tasks.</p>
           )}
-          {tasks.length === 0 ? <p className="text-sm text-muted-foreground">No open tasks.</p> : null}
+          {tasks.length === 0 ? <EmptyState title="No open tasks" body="Add a follow-up from a realtor page." /> : null}
           {tasks.map((task) => (
             <form key={task.id} action={completeTaskAction} className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <div>

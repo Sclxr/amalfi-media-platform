@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/data/empty-state";
 import { SuppressionForm } from "@/components/forms/suppression-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActor } from "@/server/auth/guards";
@@ -26,7 +27,7 @@ export default async function SuppressionPage() {
           <CardTitle>Addresses</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          {rows.length === 0 ? <p className="text-muted-foreground">The list is empty.</p> : null}
+          {rows.length === 0 ? <EmptyState title="The list is empty" body="Unsubscribed and bounced addresses appear here." /> : null}
           {rows.map((row) => (
             <p key={row.id}>
               {row.emailNormalized} · {row.reason}

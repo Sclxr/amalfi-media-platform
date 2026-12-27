@@ -1,7 +1,9 @@
 import { forbidden, redirect } from "next/navigation";
 import { setStaffPermissionAction, updateStaffRoleAction } from "@/app/(admin)/admin/(app)/settings/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { controlClass } from "@/components/ui/control";
 import { can, PERMISSIONS } from "@/lib/permissions";
 import { getActor } from "@/server/auth/guards";
 import { listStaff } from "@/server/services/staff";
@@ -20,7 +22,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <h1 className="text-3xl font-semibold tracking-tight">Staff</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">Admin and staff accounts, their roles, and permission overrides.</p>
       </div>
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       {staff.map((user) => (
         <Card key={user.id}>
           <CardHeader>
@@ -34,7 +36,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               <input type="hidden" name="userId" value={user.id} />
               <label className="text-sm">
                 Role
-                <select name="role" defaultValue={user.role} aria-label={`Role for ${user.name}`} className="mt-1 block h-12 rounded-xl border border-border bg-card px-3">
+                <select name="role" defaultValue={user.role} aria-label={`Role for ${user.name}`} className={`mt-1 block ${controlClass}`}>
                   <option value="ADMIN">Admin</option>
                   <option value="STAFF">Staff</option>
                 </select>

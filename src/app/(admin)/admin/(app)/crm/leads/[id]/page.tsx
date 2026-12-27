@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { NoteForm } from "@/components/forms/record-form";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
 import { ArchivedBanner } from "@/components/removal/archive-view";
 import { RecordMenu } from "@/components/removal/record-menu";
@@ -8,6 +9,7 @@ import { SetCrumb } from "@/components/shell/crumbs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Modal } from "@/components/ui/dialog";
+import { controlClass } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,6 +65,12 @@ export default async function LeadDetailPage({
         <p className="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
           That email is already on file. Showing the existing realtor instead of creating a duplicate.
         </p>
+      ) : query.notice === "activity" ? (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm">
+          Enter what happened before saving the activity.
+        </p>
+      ) : query.notice ? (
+        <NoticeBanner>{query.notice}</NoticeBanner>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -96,13 +104,13 @@ export default async function LeadDetailPage({
           <Modal title="Log activity" trigger={<Button type="button" variant="secondary">Log activity</Button>}>
             <form action={activityAction} className="grid gap-3">
               <Label htmlFor="activity-type">What happened</Label>
-              <select id="activity-type" name="type" className="h-12 rounded-xl border border-border bg-card px-3 text-base">
+              <select id="activity-type" name="type" className={controlClass}>
                 <option value="CALL">Call</option>
                 <option value="EMAIL_SENT">Email</option>
                 <option value="MEETING">Meeting</option>
                 <option value="NOTE">Note</option>
               </select>
-              <Textarea name="summary" aria-label="Activity summary" placeholder="What happened" required />
+              <Textarea name="summary" aria-label="Activity summary" placeholder="What happened" />
               <Button type="submit" variant="secondary">
                 Save activity
               </Button>
@@ -113,8 +121,12 @@ export default async function LeadDetailPage({
           </Button>
         </div>
       </div>
-      <div className="flex gap-2 text-sm">
+      <div role="tablist" aria-label="Realtor sections" className="flex gap-2 text-sm">
         <Link
+          role="tab"
+          id="realtor-tab-details"
+          aria-selected={tab === "details"}
+          aria-controls="realtor-panel-details"
           href={`/admin/crm/leads/${lead.id}`}
           className={`rounded-md px-3 py-2 ${tab === "details" ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground"}`}
         >
@@ -122,6 +134,10 @@ export default async function LeadDetailPage({
         </Link>
         {can(actor, "orders.read") ? (
           <Link
+            role="tab"
+            id="realtor-tab-listings"
+            aria-selected={tab === "listings"}
+            aria-controls="realtor-panel-listings"
             href={`/admin/crm/leads/${lead.id}?tab=listings`}
             className={`rounded-md px-3 py-2 ${tab === "listings" ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground"}`}
           >
@@ -130,7 +146,7 @@ export default async function LeadDetailPage({
         ) : null}
       </div>
       {tab === "listings" ? (
-        <div className="space-y-4">
+        <div id="realtor-panel-listings" role="tabpanel" aria-labelledby="realtor-tab-listings" className="space-y-4">
           {can(actor, "orders.write") ? (
             <Button asChild>
               <Link href={`/admin/listings/new?leadId=${lead.id}`}>Add listing</Link>
@@ -160,7 +176,7 @@ export default async function LeadDetailPage({
           </div>
         </div>
       ) : (
-      <>
+      <div id="realtor-panel-details" role="tabpanel" aria-labelledby="realtor-tab-details" className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
@@ -176,30 +192,6 @@ export default async function LeadDetailPage({
           <Info label="Owner" value={lead.owner?.name ?? "—"} />
         </CardContent>
       </Card>
-      {can(actor, "orders.read") ? (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">Listings</h2>
-            {can(actor, "orders.write") ? (
-              <Button asChild variant="secondary">
-                <Link href={`/admin/listings/new?leadId=${lead.id}`}>Add listing</Link>
-              </Button>
-            ) : null}
-          </div>
-          {listings.length === 0 ? <p className="text-sm text-muted-foreground">No listings for this realtor yet.</p> : null}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {listings.map((listing) => (
-              <Link key={listing.id} href={`/admin/listings/${listing.id}`} className="rounded-2xl border border-border p-4">
-                <p className="font-medium">{listing.addressLine1}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {listing.statusLabel}
-                  {listing.shootDate ? ` · ${formatDate(listing.shootDate)}` : ""}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Timeline</CardTitle>
@@ -219,7 +211,7 @@ export default async function LeadDetailPage({
           )}
         </CardContent>
       </Card>
-      </>
+      </div>
       )}
     </div>
   );
