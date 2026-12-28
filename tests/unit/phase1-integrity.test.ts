@@ -89,8 +89,15 @@ describe("phase 1 portal and today", () => {
       },
     });
     const pkg = await prisma.package.create({
-      data: { name: "Intro", slug: stamp, priceCents: 12000, durationMin: 60, active: true },
+      data: { name: "Intro", slug: stamp, priceCents: 12000, durationMin: 60, active: true, sortOrder: 100 },
     });
+    await prisma.serviceArea.create({
+      data: { name: `${stamp}-core`, zipCodes: ["32801"], travelFeeCents: 0, active: true },
+    });
+    const existingWednesday = await prisma.availabilityRule.findFirst({ where: { weekday: 3 } });
+    const createdRule = existingWednesday
+      ? null
+      : await prisma.availabilityRule.create({ data: { weekday: 3, startMin: 9 * 60, endMin: 17 * 60 } });
     const actor = {
       id: user.id,
       email: user.email,
@@ -99,21 +106,33 @@ describe("phase 1 portal and today", () => {
       clientId: client.id,
       permissions: new Set(ROLE_PERMISSIONS.CLIENT),
     };
-    const booked = await requestBooking(actor, {
-      addressLine1: `${stamp} Request Rd`,
-      city: "Orlando",
-      zip: "32801",
-      propertyType: "SINGLE_FAMILY",
-      packageId: pkg.id,
-      addOnIds: [],
-      preferredDate: "2027-06-16",
-    });
-    expect(booked).toMatchObject({ id: expect.any(String) });
-    const property = await prisma.property.findFirst({ where: { addressLine1: `${stamp} Request Rd` } });
-    expect(property?.leadId).toBe(lead.id);
-    const adminUser = await prisma.user.create({ data: { name: "Today", email: `${stamp}-admin@example.com`, role: "ADMIN" } });
-    const today = await getToday(adminActor(adminUser));
-    expect(today.requests.items.some((row) => row.address === `${stamp} Request Rd`)).toBe(true);
+    try {
+      const booked = await requestBooking(actor, {
+        addressLine1: `${stamp} Request Rd`,
+        city: "Orlando",
+        zip: "32801",
+        propertyType: "SINGLE_FAMILY",
+        packageId: pkg.id,
+        addOnIds: [],
+        preferredDate: "2027-06-16",
+      });
+      expect(booked).toMatchObject({ id: expect.any(String) });
+      const property = await prisma.property.findFirst({ where: { addressLine1: `${stamp} Request Rd` } });
+      expect(property?.leadId).toBe(lead.id);
+      const adminUser = await prisma.user.create({ data: { name: "Today", email: `${stamp}-admin@example.com`, role: "ADMIN" } });
+      const today = await getToday(adminActor(adminUser));
+      expect(today.requests.items.some((row) => row.address === `${stamp} Request Rd`)).toBe(true);
+      await prisma.user.delete({ where: { id: adminUser.id } });
+    } finally {
+      await prisma.order.deleteMany({ where: { clientId: client.id } });
+      await prisma.property.deleteMany({ where: { clientId: client.id } });
+      await prisma.package.delete({ where: { id: pkg.id } });
+      await prisma.serviceArea.deleteMany({ where: { name: `${stamp}-core` } });
+      if (createdRule) await prisma.availabilityRule.delete({ where: { id: createdRule.id } });
+      await prisma.lead.delete({ where: { id: lead.id } }).catch(() => undefined);
+      await prisma.client.delete({ where: { id: client.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+    }
   });
 });
 
@@ -223,6 +242,7 @@ describe("phase 1 downloads", () => {
   it("keeps downloads open after a partial refund and locked after a full refund unless trusted", () => {
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
-    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).reason).toBe("trusted-client");
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, trustedAfterRefund: true, invoiceStatus: "REFUNDED" }).reason).toBe("trusted-client");
   });
 });

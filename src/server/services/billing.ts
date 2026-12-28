@@ -8,6 +8,7 @@ import { storedCheckoutAction, stripeBilling } from "@/lib/stripe-billing";
 import { sendTransactional } from "@/server/email/send";
 import { logger } from "@/server/logger";
 import { nextInvoiceNumber } from "@/lib/invoice-number";
+import { invoiceLinesFromOrder } from "@/lib/invoice-lines";
 import { orderPriceLock } from "@/lib/order-price";
 import { prisma } from "@/server/db/prisma";
 import { getEnv } from "@/server/env";
@@ -103,7 +104,14 @@ export async function createInvoiceForOrder(actor: Actor, orderId: string) {
   const priced = order.items.filter((item) => item.unitPriceCents !== null);
   if (priced.length === 0) return { error: "Price the order before creating an invoice." as const };
   if (orderPriceLock(order.invoices)) return { error: "This order already has a recorded payment." as const };
-  const invoice = await createWithUniqueNumber(order, priced);
+  const invoice = await createWithUniqueNumber(
+    order,
+    invoiceLinesFromOrder({
+      items: priced,
+      travelFeeCents: order.travelFeeCents,
+      discountCents: order.discountCents,
+    }),
+  );
   await writeAudit({
     actorId: actor.id,
     action: "invoice.create",
@@ -220,7 +228,7 @@ export async function startCheckout(actor: Actor, invoiceId: string, galleryId?:
 
 async function createWithUniqueNumber(
   order: { id: string; clientId: string; subtotalCents: number; totalCents: number },
-  priced: { label: string; quantity: number; unitPriceCents: number | null }[],
+  priced: { description: string; quantity: number; unitPriceCents: number; totalCents: number; sortOrder: number }[],
 ) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const year = new Date().getFullYear();
@@ -240,12 +248,12 @@ async function createWithUniqueNumber(
           totalCents: order.totalCents,
           issuedAt: new Date(),
           lineItems: {
-            create: priced.map((item, index) => ({
-              description: item.label,
+            create: priced.map((item) => ({
+              description: item.description,
               quantity: item.quantity,
-              unitPriceCents: item.unitPriceCents ?? 0,
-              totalCents: (item.unitPriceCents ?? 0) * item.quantity,
-              sortOrder: index,
+              unitPriceCents: item.unitPriceCents,
+              totalCents: item.totalCents,
+              sortOrder: item.sortOrder,
             })),
           },
         },

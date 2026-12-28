@@ -104,7 +104,8 @@ describe("gallery unlock", () => {
     expect(coveringInvoiceStatus([{ status: "VOID", createdAt: 3, amountRefundedCents: 0 }, older])).toBe("PAID");
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
-    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).allowed).toBe(true);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, trustedAfterRefund: true, invoiceStatus: "REFUNDED" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PAID" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "UNCOLLECTIBLE" }).allowed).toBe(false);

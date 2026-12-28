@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma, type PropertyType } from "@prisma/client";
 import type { Actor } from "@/lib/actor";
 import { normalizeEmail } from "@/lib/email";
+import { invoiceLinesFromOrder } from "@/lib/invoice-lines";
 import { nextInvoiceNumber } from "@/lib/invoice-number";
 import { parseDollarsToCents } from "@/lib/money";
 import { normalizePhoneE164 } from "@/lib/phone";
@@ -272,6 +273,7 @@ async function createDraftInvoice(
     subtotalCents: number;
     totalCents: number;
     travelFeeCents: number;
+    discountCents?: number;
     lines: { label: string; quantity: number; unitPriceCents: number }[];
   },
 ) {
@@ -281,17 +283,11 @@ async function createDraftInvoice(
     select: { number: true },
   });
   const number = nextInvoiceNumber(year, existing.map((invoice) => invoice.number));
-  const descriptions = [
-    ...input.lines.map((line) => ({
-      description: line.label,
-      quantity: line.quantity,
-      unitPriceCents: line.unitPriceCents,
-      totalCents: line.unitPriceCents * line.quantity,
-    })),
-    ...(input.travelFeeCents > 0
-      ? [{ description: "Travel", quantity: 1, unitPriceCents: input.travelFeeCents, totalCents: input.travelFeeCents }]
-      : []),
-  ];
+  const descriptions = invoiceLinesFromOrder({
+    items: input.lines,
+    travelFeeCents: input.travelFeeCents,
+    discountCents: input.discountCents ?? 0,
+  });
   await tx.invoice.create({
     data: {
       number,

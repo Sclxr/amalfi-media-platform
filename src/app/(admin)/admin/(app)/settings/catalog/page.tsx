@@ -55,6 +55,9 @@ export default async function CatalogPage() {
           <CardTitle>Travel zones</CardTitle>
         </CardHeader>
         <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Leave ZIP codes empty to make a fallback zone. A $0 fallback does not cover unmatched ZIPs. Set a travel fee above $0 to charge that fallback.
+          </p>
           {catalog.areas.map((item) => (
             <AreaEditor key={item.id} action={updateAreaAction} item={item} />
           ))}

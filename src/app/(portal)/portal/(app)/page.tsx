@@ -44,7 +44,7 @@ export default async function PortalHomePage() {
             <Link key={order.id} href={`/portal/orders/${order.id}`} className="block min-h-12 rounded-2xl border border-border bg-card p-4">
               <p className="text-base font-semibold">{order.property.addressLine1}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                AM-{String(order.number).padStart(4, "0")} · {clientOrderLabel(order.status)} · {formatCents(order.totalCents)}
+                AM-{String(order.number).padStart(4, "0")} · {order.isMediaOnly ? "Photos only" : clientOrderLabel(order.status)} · {formatCents(order.totalCents)}
               </p>
             </Link>
           ))}

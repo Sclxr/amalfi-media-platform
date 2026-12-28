@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { invoiceLinesFromOrder } from "@/lib/invoice-lines";
 
 const SYNCABLE = new Set(["DRAFT", "OPEN"]);
 
@@ -32,26 +33,11 @@ export async function syncUnpaidInvoiceFromOrder(tx: Prisma.TransactionClient, o
     return { synced: false as const, reason: "unpriced" as const };
   }
 
-  const lines = [
-    ...order.items.map((item, index) => ({
-      description: item.label,
-      quantity: item.quantity,
-      unitPriceCents: item.unitPriceCents ?? 0,
-      totalCents: (item.unitPriceCents ?? 0) * item.quantity,
-      sortOrder: index,
-    })),
-    ...(order.travelFeeCents > 0
-      ? [
-          {
-            description: "Travel",
-            quantity: 1,
-            unitPriceCents: order.travelFeeCents,
-            totalCents: order.travelFeeCents,
-            sortOrder: order.items.length,
-          },
-        ]
-      : []),
-  ];
+  const lines = invoiceLinesFromOrder({
+    items: order.items,
+    travelFeeCents: order.travelFeeCents,
+    discountCents: order.discountCents,
+  });
 
   await tx.invoiceLineItem.deleteMany({ where: { invoiceId: invoice.id } });
   if (lines.length > 0) {

@@ -15,7 +15,10 @@ export function clientScope(actor: Actor) {
           orderBy: { createdAt: "desc" },
           include: { property: true },
         }),
-      get: (id: string) => prisma.order.findFirst({ where: { id, clientId } }),
+      get: (id: string) =>
+        prisma.order.findFirst({
+          where: { id, clientId, archivedAt: null, property: { archivedAt: null } },
+        }),
       updateInstructions: (id: string, instructions: string) =>
         prisma.order.updateMany({ where: { id, clientId }, data: { instructions } }),
     },

@@ -6,8 +6,10 @@ import { parseDollarsToCents } from "@/lib/money";
 import { orderPriceLock, orderPriceTotals, parsePriceRows } from "@/lib/order-price";
 import { nextOrderStatuses, type OrderStatus as StatusName } from "@/lib/order-status";
 import { quoteTotals, slotDecision, travelFeeForZip, zonedDateTime, zonedParts } from "@/lib/scheduling";
+import { normalizeAddressKey, validateBookingFields } from "@/lib/booking-request";
 import { prisma } from "@/server/db/prisma";
 import { writeAudit } from "@/server/audit";
+import { consumeRateLimit } from "@/server/rate-limit";
 import { leadIdForClient } from "@/server/services/identity";
 import { syncUnpaidInvoiceFromOrder } from "@/server/services/ledger";
 
@@ -104,16 +106,48 @@ export async function requestBooking(
   },
 ) {
   if (actor.role !== "CLIENT" || !actor.clientId) return { error: "A client profile is required." as const };
+  const throttle = await consumeRateLimit(`booking:${actor.clientId}`, { windowMs: 60 * 60 * 1000, max: 10 });
+  if (!throttle.allowed) return { error: "Too many booking requests. Try again in an hour." as const };
+  const [rules, blackouts] = await Promise.all([prisma.availabilityRule.findMany(), prisma.blackoutDate.findMany()]);
+  const validated = validateBookingFields({
+    addressLine1: input.addressLine1,
+    city: input.city,
+    zip: input.zip,
+    preferredDate: input.preferredDate,
+    packageId: input.packageId,
+    rules,
+    blackouts: blackouts.map((blackout) => ({ date: blackout.date.toISOString().slice(0, 10) })),
+  });
+  if (!validated.ok) return { error: validated.error, fieldErrors: validated.fieldErrors };
   const propertyType = (PROPERTY_TYPES as readonly string[]).includes(input.propertyType)
     ? (input.propertyType as (typeof PROPERTY_TYPES)[number])
     : "OTHER";
   const pkg = await prisma.package.findFirst({ where: { id: input.packageId, active: true } });
-  if (!pkg) return { error: "Choose an active package." as const };
+  if (!pkg) return { error: "Choose an active package." as const, fieldErrors: { packageId: "Choose an active package." } };
   const addOns = input.addOnIds.length
     ? await prisma.service.findMany({ where: { id: { in: input.addOnIds }, isAddOn: true, active: true } })
     : [];
   const areas = await prisma.serviceArea.findMany();
   const travel = travelFeeForZip(input.zip, areas);
+  if (!travel.matched) {
+    return {
+      error: "That ZIP is outside the service area. Ask Amalfi for a quote.",
+      fieldErrors: { zip: "That ZIP is outside the service area." },
+    };
+  }
+  const addressLine1 = input.addressLine1.trim();
+  const city = input.city.trim();
+  const zip = input.zip.trim();
+  const duplicateSince = new Date(Date.now() - 15 * 60 * 1000);
+  const recent = await prisma.order.findFirst({
+    where: {
+      clientId: actor.clientId,
+      createdAt: { gte: duplicateSince },
+      property: { addressLine1, city, zip, archivedAt: null },
+    },
+    select: { id: true },
+  });
+  if (recent) return { error: "A request for this address was already sent. Open that order instead of sending it again." as const };
   const totals = quoteTotals({
     packageCents: pkg.priceCents,
     travelFeeCents: travel.travelFeeCents,
@@ -123,20 +157,28 @@ export async function requestBooking(
       unitPriceCents: addOn.pricingMode === "FIXED" ? addOn.priceCents : null,
     })),
   });
-  const preferred = /^\d{4}-\d{2}-\d{2}$/.test(input.preferredDate) ? new Date(`${input.preferredDate}T00:00:00.000Z`) : null;
+  const preferred = new Date(`${validated.preferredDate}T00:00:00.000Z`);
+  const addressKey = normalizeAddressKey({ addressLine1, city, zip });
   const order = await prisma.$transaction(async (tx) => {
     const leadId = await leadIdForClient(tx, actor.clientId!);
-    const property = await tx.property.create({
-      data: {
-        clientId: actor.clientId!,
-        leadId,
-        addressLine1: input.addressLine1.trim(),
-        city: input.city.trim(),
-        zip: input.zip.trim(),
-        propertyType,
-        state: "FL",
-      },
+    const existing = await tx.property.findMany({
+      where: { clientId: actor.clientId!, archivedAt: null },
+      select: { id: true, addressLine1: true, city: true, zip: true },
     });
+    const reused = existing.find((property) => normalizeAddressKey(property) === addressKey);
+    const property =
+      reused ??
+      (await tx.property.create({
+        data: {
+          clientId: actor.clientId!,
+          leadId,
+          addressLine1,
+          city,
+          zip,
+          propertyType,
+          state: "FL",
+        },
+      }));
     const created = await tx.order.create({
       data: {
         clientId: actor.clientId!,
@@ -171,20 +213,20 @@ export async function requestBooking(
           },
         },
         history: {
-          create: { toStatus: "REQUESTED", actorId: actor.id, note: "Booking requested from the portal." },
+          create: { toStatus: "REQUESTED", actorId: actor.id, note: "Booking requested from the portal.", clientVisible: true },
         },
       },
     });
-    return created;
+    return { created, reusedProperty: Boolean(reused) };
   });
   await writeAudit({
     actorId: actor.id,
     action: "order.request",
     entityType: "Order",
-    entityId: order.id,
-    after: { totalCents: order.totalCents, travelMatched: travel.matched, areaName: travel.areaName },
+    entityId: order.created.id,
+    after: { totalCents: order.created.totalCents, travelMatched: travel.matched, areaName: travel.areaName, reusedProperty: order.reusedProperty },
   });
-  return { id: order.id, travel, openQuotes: totals.openQuotes };
+  return { id: order.created.id, travel, openQuotes: totals.openQuotes, reusedProperty: order.reusedProperty };
 }
 
 export async function setQuotePrices(actor: Actor, orderId: string, prices: Record<string, string>) {
@@ -305,7 +347,14 @@ async function resolvePriceLines(input: OrderPriceInput): Promise<
   return { ok: true, lines: parsed.lines.map((line) => ({ ...line, packageId: null })) };
 }
 
-export async function changeOrderStatus(actor: Actor, orderId: string, toStatus: string, note: string, startLocal?: string) {
+export async function changeOrderStatus(
+  actor: Actor,
+  orderId: string,
+  toStatus: string,
+  note: string,
+  startLocal?: string,
+  clientVisible = false,
+) {
   if (!can(actor, "orders.write")) throw new Error("Forbidden");
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { bookings: true, items: { include: { service: true } } } });
   if (!order) return { error: "That order was not found." as const };
@@ -348,6 +397,7 @@ export async function changeOrderStatus(actor: Actor, orderId: string, toStatus:
         toStatus: toStatus as OrderStatus,
         actorId: actor.id,
         note: note.trim() || null,
+        clientVisible: Boolean(clientVisible && note.trim()),
       },
     });
     if (toStatus === "SCHEDULED" && startAt && !order.isMediaOnly) {
@@ -417,9 +467,42 @@ export async function rescheduleBooking(actor: Actor, bookingId: string, startLo
   return { ok: true as const };
 }
 
+export async function portalOrderForClient(clientId: string, orderId: string) {
+  return prisma.order.findFirst({
+    where: { id: orderId, clientId, archivedAt: null, property: { archivedAt: null } },
+    include: {
+      property: true,
+      items: true,
+      history: { orderBy: { createdAt: "asc" } },
+      bookings: {
+        where: { cancelledAt: null },
+        orderBy: { createdAt: "desc" },
+        include: { photographer: { select: { name: true } } },
+      },
+      invoices: {
+        where: { status: { not: "DRAFT" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, number: true, status: true },
+      },
+      galleries: {
+        where: { status: "PUBLISHED" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+}
+
 export async function orderCalendarEvent(orderId: string, clientId?: string) {
   const order = await prisma.order.findFirst({
-    where: { id: orderId, clientId },
+    where: {
+      id: orderId,
+      clientId,
+      archivedAt: null,
+      property: { archivedAt: null },
+    },
     include: { property: true, bookings: true },
   });
   return order;

@@ -40,7 +40,7 @@ Login is limited to 5 attempts per 15 minutes per account and IP. The custom log
 
 ## Pay before download
 
-`Gallery.requirePaid` defaults to true. `Client.allowUnpaidDownloads` is the admin-controlled trusted exception. `galleryDownloadDecision()` allows a full download when the gallery does not require payment, the client is trusted, or the invoice is `PAID` or `PARTIALLY_REFUNDED`. Gallery UI is not in this milestone. The rule is unit tested.
+`Gallery.requirePaid` defaults to true. `Client.allowUnpaidDownloads` is the admin-controlled trusted exception. `galleryDownloadDecision()` allows a full download when the gallery does not require payment, the client is trusted, or the invoice is `PAID` or `PARTIALLY_REFUNDED`. A `REFUNDED` invoice locks downloads even for a trusted client unless staff also set `trustedAfterRefund`. Partial refunds keep downloads unlocked, and the portal invoice and gallery say so.
 
 ## Marketing email
 

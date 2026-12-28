@@ -261,6 +261,11 @@ export default async function ListingDetailPage({
                               <input name="startLocal" type="datetime-local" required aria-label="Start" className={`mt-1 block ${controlClass}`} />
                             </label>
                           ) : null}
+                          <Input name="note" aria-label={`Note for ${adminOrderLabel(value as OrderStatus)}`} placeholder="Internal note" />
+                          <label className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" name="clientVisible" />
+                            Show note to client
+                          </label>
                           {value === "CANCELLED" ? null : (
                             <Button type="submit" variant="secondary" size="sm">
                               Mark {adminOrderLabel(value as OrderStatus)}

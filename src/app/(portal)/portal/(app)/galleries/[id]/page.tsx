@@ -5,6 +5,7 @@ import { PortalPhotoGrid } from "@/components/portal/photo-grid";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cardProcessingQuote } from "@/lib/card-fee";
+import { coveringInvoiceStatus, downloadAccessCopy } from "@/lib/gallery-access";
 import { pageShare } from "@/lib/share";
 import { formatCents } from "@/lib/money";
 import { getActor } from "@/server/auth/guards";
@@ -43,6 +44,14 @@ export default async function PortalGalleryPage({
     ? cardProcessingQuote({ priceCents: openInvoice.totalCents, percentBps: env.cardFeePercentBps, fixedCents: env.cardFeeFixedCents })
     : null;
   const awaitingZelle = gallery.order.collection === "AWAITING_ZELLE" && !decision.allowed;
+  const invoiceStatus = coveringInvoiceStatus(
+    gallery.order.invoices.map((invoice) => ({
+      status: invoice.status,
+      createdAt: invoice.createdAt.getTime(),
+      amountRefundedCents: invoice.amountRefundedCents,
+    })),
+  );
+  const refundCopy = downloadAccessCopy(invoiceStatus);
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" href="/portal/galleries">
@@ -60,6 +69,7 @@ export default async function PortalGalleryPage({
       {query.cancelled ? <p className="text-sm">Checkout was cancelled. You can buy when you are ready.</p> : null}
       {query.paid && decision.allowed ? <p className="text-sm">Payment received. You can download these photos.</p> : null}
       {query.paid && !decision.allowed ? <p className="text-sm">Payment is processing. Refresh in a moment.</p> : null}
+      {refundCopy ? <p className="text-sm">{refundCopy}</p> : null}
       <PortalPhotoGrid
         photos={gallery.assets.map((asset) => ({
           id: asset.id,
@@ -77,10 +87,24 @@ export default async function PortalGalleryPage({
       ) : (
         <div className="space-y-3 text-sm">
           <p>Payment required before download.</p>
+          {awaitingZelle ? (
+            <p className="text-base font-semibold" data-testid="awaiting-zelle">
+              Awaiting Zelle
+            </p>
+          ) : null}
+          {awaitingZelle && env.zellePhone ? (
+            <div className="space-y-2 rounded-md border border-border p-4" data-testid="zelle-instructions">
+              <p className="font-medium">Pay with Zelle, no card fee</p>
+              <p>Send {formatCents(openInvoice?.totalCents ?? gallery.order.totalCents)} via Zelle to {env.zellePhone}.</p>
+              <p>Then text that number once you have sent it.</p>
+              <p>Put {gallery.property.addressLine1} and order {gallery.order.number} in the memo.</p>
+              <p className="text-muted-foreground">Downloads stay locked until Amalfi confirms the Zelle payment.</p>
+            </div>
+          ) : null}
           {openInvoice && cardQuote ? (
             <Card>
               <CardHeader>
-                <CardTitle>Pay for these photos</CardTitle>
+                <CardTitle>{awaitingZelle ? "Switch to card checkout" : "Pay for these photos"}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p>
@@ -94,10 +118,12 @@ export default async function PortalGalleryPage({
                 <div className="flex flex-wrap gap-2">
                   {stripe.configured ? (
                     <form action={buyGalleryAction.bind(null, gallery.id)}>
-                      <Button type="submit">Buy</Button>
+                      <Button type="submit" variant={awaitingZelle ? "secondary" : "default"}>
+                        Buy
+                      </Button>
                     </form>
                   ) : null}
-                  {env.zellePhone ? (
+                  {env.zellePhone && !awaitingZelle ? (
                     <form action={chooseZelleAction.bind(null, gallery.id)}>
                       <Button type="submit" variant="secondary">
                         Pay with Zelle, no card fee
@@ -114,15 +140,6 @@ export default async function PortalGalleryPage({
           ) : (
             <p className="text-muted-foreground">No open invoice yet.</p>
           )}
-          {awaitingZelle && env.zellePhone ? (
-            <div className="space-y-2 rounded-md border border-border p-4" data-testid="zelle-instructions">
-              <p className="font-medium">Pay with Zelle, no card fee</p>
-              <p>Send {formatCents(openInvoice?.totalCents ?? gallery.order.totalCents)} via Zelle to {env.zellePhone}.</p>
-              <p>Then text that number once you have sent it.</p>
-              <p>Put {gallery.property.addressLine1} and order {gallery.order.number} in the memo.</p>
-              <p className="text-muted-foreground">Downloads stay locked until Amalfi confirms the Zelle payment.</p>
-            </div>
-          ) : null}
         </div>
       )}
     </div>

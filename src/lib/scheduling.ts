@@ -106,8 +106,35 @@ export function travelFeeForZip(zip: string, areas: ServiceAreaInput[]) {
   const exact = active.find((area) => area.zipCodes.includes(normalized));
   if (exact) return { matched: true, areaName: exact.name, travelFeeCents: exact.travelFeeCents };
   const fallback = active.find((area) => area.zipCodes.length === 0);
-  if (fallback) return { matched: true, areaName: fallback.name, travelFeeCents: fallback.travelFeeCents };
-  return { matched: false, areaName: null, travelFeeCents: 0 };
+  // An empty ZIP list is a fallback only when staff set a paid fee on purpose.
+  if (fallback && fallback.travelFeeCents > 0) {
+    return { matched: true, areaName: fallback.name, travelFeeCents: fallback.travelFeeCents };
+  }
+  return { matched: false, areaName: fallback?.name ?? null, travelFeeCents: 0 };
+}
+
+/** Next calendar dates in business time that have working hours and are not blacked out. */
+export function nextOpenDates(input: {
+  now: Date;
+  rules: AvailabilityRuleInput[];
+  blackouts: BlackoutInput[];
+  count?: number;
+  timeZone?: string;
+}): string[] {
+  const dates: string[] = [];
+  const seen = new Set<string>();
+  const today = zonedParts(input.now, input.timeZone).date;
+  for (let step = 0; step < 60 && dates.length < (input.count ?? 5); step += 1) {
+    const probe = new Date(input.now.getTime() + step * 24 * 60 * 60 * 1000);
+    const date = zonedParts(probe, input.timeZone).date;
+    if (date < today || seen.has(date)) continue;
+    seen.add(date);
+    if (input.blackouts.some((blackout) => blackout.date === date)) continue;
+    const weekday = zonedParts(probe, input.timeZone).weekday;
+    if (!input.rules.some((rule) => rule.weekday === weekday)) continue;
+    dates.push(date);
+  }
+  return dates;
 }
 
 export type QuoteLine = {

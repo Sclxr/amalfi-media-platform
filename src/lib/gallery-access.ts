@@ -28,19 +28,28 @@ export function coveringInvoiceStatus(invoices: readonly CoveringInvoice[]): Inv
 export type GalleryDownloadInput = {
   requirePaid: boolean;
   allowUnpaidDownloads: boolean;
+  trustedAfterRefund?: boolean;
   invoiceStatus: InvoiceStatus | null;
 };
 
 /**
  * Full-resolution and ZIP downloads are allowed when the gallery does not
  * require payment, the client has an admin-controlled trusted exception, or
- * the related invoice has been paid.
+ * the related invoice has been paid. A full refund locks downloads even for a
+ * trusted client unless staff re-enable `trustedAfterRefund`. Partial refunds
+ * keep downloads unlocked.
  */
 export function galleryDownloadDecision(input: GalleryDownloadInput): {
   allowed: boolean;
   reason: "gallery-open" | "trusted-client" | "invoice-paid" | "payment-required";
 } {
   if (!input.requirePaid) return { allowed: true, reason: "gallery-open" };
+  if (input.invoiceStatus === "REFUNDED") {
+    if (input.allowUnpaidDownloads && input.trustedAfterRefund) {
+      return { allowed: true, reason: "trusted-client" };
+    }
+    return { allowed: false, reason: "payment-required" };
+  }
   if (input.allowUnpaidDownloads) return { allowed: true, reason: "trusted-client" };
   if (
     input.invoiceStatus &&
@@ -49,4 +58,15 @@ export function galleryDownloadDecision(input: GalleryDownloadInput): {
     return { allowed: true, reason: "invoice-paid" };
   }
   return { allowed: false, reason: "payment-required" };
+}
+
+export function downloadAccessCopy(status: string | null): string | null {
+  if (status === "PARTIALLY_REFUNDED") {
+    return "This invoice was partially refunded. Downloads stay available.";
+  }
+  if (status === "REFUNDED") {
+    return "This invoice was refunded. Downloads stay locked unless Amalfi re-enables them.";
+  }
+  if (status === "PAID") return "Downloads stay available while this invoice is paid.";
+  return null;
 }

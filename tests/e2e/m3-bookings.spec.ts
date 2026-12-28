@@ -16,12 +16,15 @@ test("a realtor can request a shoot and an admin can quote it", async ({ page })
   await page.getByLabel("Property address").fill(address);
   await page.getByLabel("ZIP").fill("32801");
   await page.getByRole("checkbox", { name: /Drone stills/ }).check();
-  await page.getByLabel("Preferred date").fill("2026-11-03");
+  const preferred = new Date();
+  preferred.setUTCDate(preferred.getUTCDate() + 8);
+  while (preferred.getUTCDay() === 0 || preferred.getUTCDay() === 6) preferred.setUTCDate(preferred.getUTCDate() + 1);
+  await page.getByLabel("Preferred date").fill(preferred.toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Request booking" }).click();
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
   await expect(page.getByText("travel $0.00")).toBeVisible();
   await expect(page.getByText("Drone stills · quote")).toBeVisible();
-  const calendar = await page.request.get(page.url().replace(/\/$/, "") + "/calendar");
+  const calendar = await page.request.get(`${page.url().split("?")[0]!.replace(/\/$/, "")}/calendar`);
   expect(calendar.ok()).toBeTruthy();
   expect(await calendar.text()).toContain("BEGIN:VCALENDAR");
 
@@ -42,7 +45,7 @@ test("a realtor can request a shoot and an admin can quote it", async ({ page })
   await expect(page.getByText("Requested → Quoted")).toBeVisible();
 
   await page.goto("/admin/bookings/availability");
-  await expect(page.getByText("Monday 09:00–17:00")).toBeVisible();
+  await expect(page.getByText("Monday 09:00–17:00").first()).toBeVisible();
   await page.goto("/admin/orders/email");
   await expect(page).toHaveURL(/\/admin\/marketing\/transactional/);
   await expect(page.getByText("development only previews transactional email.")).toBeVisible();

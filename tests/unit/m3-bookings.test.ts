@@ -31,6 +31,11 @@ describe("scheduling", () => {
       { name: "Greater Central Florida", zipCodes: [], travelFeeCents: 4500, active: true },
     ]);
     expect(kissimmee.travelFeeCents).toBe(4500);
+    const unpaidFallback = travelFeeForZip("34741", [
+      { name: "Orlando core", zipCodes: ["32801"], travelFeeCents: 0, active: true },
+      { name: "Greater Central Florida", zipCodes: [], travelFeeCents: 0, active: true },
+    ]);
+    expect(unpaidFallback.matched).toBe(false);
     const totals = quoteTotals({
       packageCents: 12000,
       travelFeeCents: orlando.travelFeeCents,

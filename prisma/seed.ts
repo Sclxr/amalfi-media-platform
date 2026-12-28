@@ -156,6 +156,23 @@ async function main() {
       }),
     );
   }
+  addOnRows.push(
+    await prisma.service.upsert({
+      where: { slug: "same-day-preview" },
+      create: {
+        name: "Same-day preview",
+        slug: "same-day-preview",
+        kind: "OTHER",
+        pricingMode: "FIXED",
+        priceCents: 7500,
+        isAddOn: true,
+        active: true,
+        durationMin: 0,
+        sortOrder: 7,
+      },
+      update: { name: "Same-day preview", pricingMode: "FIXED", priceCents: 7500, isAddOn: true, active: true },
+    }),
+  );
 
   const intro = await prisma.package.upsert({
     where: { slug: "intro-photo" },
@@ -165,12 +182,14 @@ async function main() {
       description: "Introductory listing photography package.",
       priceCents: 12000,
       durationMin: 60,
+      maxSqft: 3000,
       active: true,
       sortOrder: 1,
     },
     update: {
       name: "Introductory photography",
       priceCents: 12000,
+      maxSqft: 3000,
       active: true,
       description: "Introductory listing photography package.",
     },
@@ -231,10 +250,10 @@ async function main() {
       id: "seed-central-florida",
       name: "Greater Central Florida",
       zipCodes: [],
-      travelFeeCents: 0,
+      travelFeeCents: 4500,
       active: true,
     },
-    update: { name: "Greater Central Florida" },
+    update: { name: "Greater Central Florida", zipCodes: [], travelFeeCents: 4500, active: true },
   });
 
   for (const weekday of [1, 2, 3, 4, 5]) {

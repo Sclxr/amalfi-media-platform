@@ -33,6 +33,7 @@ export default async function ClientDetailPage({
     ...(client.lead ? [client.lead] : []),
     ...client.properties.map((property) => property.lead).filter((lead): lead is NonNullable<typeof lead> => Boolean(lead)),
   ].filter((lead, index, all) => all.findIndex((item) => item.id === lead.id) === index);
+  const refunded = client.invoices.some((invoice) => invoice.status === "REFUNDED");
   const portalStatus = client.user
     ? client.user.disabledAt
       ? "Portal account disabled"
@@ -65,13 +66,23 @@ export default async function ClientDetailPage({
                 <input type="checkbox" name="allow" defaultChecked={client.allowUnpaidDownloads} />
                 Allow unpaid downloads
               </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="trustedAfterRefund" defaultChecked={client.trustedAfterRefund} />
+                Allow downloads after a full refund
+              </label>
               <Button type="submit" variant="secondary" size="sm">
                 Save
               </Button>
             </form>
             <p className="text-muted-foreground">
               Trusted flag: {client.allowUnpaidDownloads ? "on" : "off"}
+              {client.trustedAfterRefund ? " · after refund: on" : " · after refund: off"}
             </p>
+            {refunded ? (
+              <p className="text-sm text-destructive" data-testid="refund-trusted-warning">
+                This client has a refunded invoice. Trusted downloads stay locked after a full refund unless you also allow downloads after a refund.
+              </p>
+            ) : null}
           </CardContent>
         </Card>
         <Card>

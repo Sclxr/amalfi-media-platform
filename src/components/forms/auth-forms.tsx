@@ -50,6 +50,10 @@ export function LoginForm({ next, registerHref, invite }: { next: string; regist
         setError(claimed.error);
         return;
       }
+      const destination = "next" in claimed && claimed.next?.startsWith("/portal/") ? claimed.next : next;
+      router.push(destination);
+      router.refresh();
+      return;
     }
     router.push(next);
     router.refresh();

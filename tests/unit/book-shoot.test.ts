@@ -23,8 +23,11 @@ function actorFor(user: { id: string; email: string; name: string }) {
 async function hoursFor(startLocal: string) {
   const start = zonedDateTime(startLocal);
   if (!start) throw new Error("bad start");
-  await prisma.availabilityRule.create({
-    data: { weekday: zonedParts(start).weekday, startMin: 8 * 60, endMin: 18 * 60 },
+  const weekday = zonedParts(start).weekday;
+  const existing = await prisma.availabilityRule.findFirst({ where: { weekday } });
+  if (existing) return null;
+  return prisma.availabilityRule.create({
+    data: { weekday, startMin: 8 * 60, endMin: 18 * 60 },
   });
 }
 
@@ -63,11 +66,11 @@ describe("book a shoot", () => {
   it("creates a realtor, listing, time, and draft quote, and reuses an email", async () => {
     const stamp = `shoot-${Date.now()}`;
     const startLocal = "2027-06-16T10:00";
-    await hoursFor(startLocal);
+    const createdRule = await hoursFor(startLocal);
     const user = await prisma.user.create({ data: { name: "Booker", email: `${stamp}@example.com`, role: "ADMIN" } });
     const actor = actorFor(user);
     const pkg = await prisma.package.create({
-      data: { name: "Introductory photography", slug: stamp, priceCents: 12000, durationMin: 60, active: true },
+      data: { name: "Introductory photography", slug: stamp, priceCents: 12000, durationMin: 60, active: true, sortOrder: 100 },
     });
     const saved = await bookShoot(actor, {
       realtorMode: "new",
@@ -153,13 +156,15 @@ describe("book a shoot", () => {
       const third = await prisma.property.findUnique({ where: { id: existing.propertyId } });
       expect(third?.leadId).toBe(property?.leadId);
     }
+    await prisma.package.delete({ where: { id: pkg.id } });
+    if (createdRule) await prisma.availabilityRule.delete({ where: { id: createdRule.id } });
   });
 
   it("rejects a time outside working hours and leaves no listing", async () => {
     const stamp = `hours-${Date.now()}`;
     const user = await prisma.user.create({ data: { name: "Hours", email: `${stamp}@example.com`, role: "ADMIN" } });
     const pkg = await prisma.package.create({
-      data: { name: "Hours package", slug: stamp, priceCents: 10000, durationMin: 60, active: true },
+      data: { name: "Hours package", slug: stamp, priceCents: 10000, durationMin: 60, active: true, sortOrder: 100 },
     });
     const result = await bookShoot(actorFor(user), {
       realtorMode: "new",
@@ -183,6 +188,7 @@ describe("book a shoot", () => {
     });
     expect(result).toMatchObject({ field: "startLocal" });
     expect(await prisma.property.count({ where: { addressLine1: `${stamp} Night St` } })).toBe(0);
+    await prisma.package.delete({ where: { id: pkg.id } });
   });
 
   it("rolls the realtor and listing back when the save fails", async () => {
@@ -237,7 +243,7 @@ describe("mark scheduled", () => {
   it("records a start time when the order has no appointment yet", async () => {
     const stamp = `sched-${Date.now()}`;
     const startLocal = "2027-06-16T14:00";
-    await hoursFor(startLocal);
+    const createdRule = await hoursFor(startLocal);
     const user = await prisma.user.create({ data: { name: "Scheduler", email: `${stamp}@example.com`, role: "ADMIN" } });
     const actor = actorFor(user);
     const client = await prisma.client.create({ data: { firstName: "Sched", lastName: "Client", email: `${stamp}-c@example.com` } });
@@ -257,5 +263,6 @@ describe("mark scheduled", () => {
     const today = await getToday(actor, new Date("2027-06-16T12:00:00.000Z"));
     expect(today.shoots.items.some((shoot) => shoot.address === `${stamp} Schedule Ln`) || booking?.startAt).toBeTruthy();
     expect(Array.isArray(today.requests.items)).toBe(true);
+    if (createdRule) await prisma.availabilityRule.delete({ where: { id: createdRule.id } });
   });
 });
