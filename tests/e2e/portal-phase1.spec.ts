@@ -285,6 +285,7 @@ test("an archived client is locked out until restore", async ({ page, browser })
   await page.getByRole("button", { name: "Actions for Jordan Hale" }).click();
   await page.getByRole("menuitem", { name: "Archive" }).click();
   await page.getByRole("dialog", { name: "Archive Jordan Hale" }).getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByText("Archived.")).toBeVisible();
   await guestPage.goto("/portal");
   await expect(guestPage.getByTestId("portal-closed-account")).toBeVisible();
   await expect(guestPage.getByRole("heading", { name: "This account is closed" })).toBeVisible();
@@ -292,6 +293,7 @@ test("an archived client is locked out until restore", async ({ page, browser })
   await page.goto("/admin/clients?view=archived&q=Jordan");
   await page.getByRole("button", { name: "Actions for Jordan Hale" }).click();
   await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(page.getByText("Restored.")).toBeVisible();
   await guestPage.goto("/portal");
   await expect(guestPage.getByRole("heading", { name: /Hello, Jordan/ })).toBeVisible();
   expect(sql(`SELECT "archivedAt" IS NULL FROM "Client" WHERE id = '${clientId}'`)).toBe("t");
