@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { buyGalleryAction, chooseZelleAction } from "@/app/(portal)/portal/(app)/galleries/[id]/actions";
+import { NoticeBanner } from "@/components/data/notice-banner";
+import { PortalCrumbs } from "@/components/portal/portal-crumbs";
 import { PortalPhotoGrid } from "@/components/portal/photo-grid";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,9 +56,13 @@ export default async function PortalGalleryPage({
   const refundCopy = downloadAccessCopy(invoiceStatus);
   return (
     <div className="space-y-6">
-      <Link className="text-sm text-primary" href="/portal/galleries">
-        Galleries
-      </Link>
+      <PortalCrumbs
+        items={[
+          { href: "/portal", label: "Home" },
+          { href: "/portal/galleries", label: "Galleries" },
+          { label: gallery.title },
+        ]}
+      />
       <h1 className="break-words text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-4xl">{gallery.title}</h1>
       {gallery.title !== gallery.property.addressLine1 ? (
         <p className="break-words text-base text-muted-foreground">{gallery.property.addressLine1}</p>
@@ -65,11 +71,11 @@ export default async function PortalGalleryPage({
           {gallery.property.city}, {gallery.property.state}
         </p>
       )}
-      {query.notice ? <p className="rounded-md border border-border px-4 py-3 text-sm">{query.notice}</p> : null}
-      {query.cancelled ? <p className="text-sm">Checkout was cancelled. You can buy when you are ready.</p> : null}
-      {query.paid && decision.allowed ? <p className="text-sm">Payment received. You can download these photos.</p> : null}
-      {query.paid && !decision.allowed ? <p className="text-sm">Payment is processing. Refresh in a moment.</p> : null}
-      {refundCopy ? <p className="text-sm">{refundCopy}</p> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
+      {query.cancelled ? <NoticeBanner>Checkout was cancelled. You can buy when you are ready.</NoticeBanner> : null}
+      {query.paid && decision.allowed ? <NoticeBanner>Payment received. You can download these photos.</NoticeBanner> : null}
+      {query.paid && !decision.allowed ? <NoticeBanner>Payment is processing. Refresh in a moment.</NoticeBanner> : null}
+      {refundCopy ? <NoticeBanner>{refundCopy}</NoticeBanner> : null}
       <PortalPhotoGrid
         photos={gallery.assets.map((asset) => ({
           id: asset.id,

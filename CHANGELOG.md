@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0 — 2026-12-28
+
+### Changed
+
+- Client portal Phase 3 keeps invite link previews generic, asks the realtor to type the listing email, and puts forgot-password and reset-password in the same auth chrome as sign-in. Home shows five recent orders. Galleries, invoices, and orders use empty states. The lightbox is taller on a phone, dialogs trap focus, and gallery plus invoice notices use status banners. Nav says Galleries, refunded invoices use a Refunded badge, and detail pages have breadcrumbs. Preview watermarking stays on. The health probe still returns only `{ ok: true }`.
+
 ## 0.32.0 — 2026-12-28
 
 ### Changed

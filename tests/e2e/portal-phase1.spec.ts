@@ -125,6 +125,7 @@ test("an unverified password cannot claim an invite", async ({ page, browser }) 
   expect(sql(`SELECT "userId" IS NULL FROM "Client" WHERE lower(email) = '${email}'`)).toBe("t");
 
   await guestPage.goto(inviteUrl);
+  await guestPage.getByLabel("Email").fill(email);
   await guestPage.getByRole("button", { name: "Email me a code" }).click();
   await expect(guestPage.getByLabel("Sign-in code")).toBeVisible();
   await guestPage.getByLabel("Sign-in code").fill(codeFor(email));

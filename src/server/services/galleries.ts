@@ -85,7 +85,7 @@ export async function createGallery(actor: Actor, input: { orderId: string; titl
       title: input.title.trim() || order.property.addressLine1,
       status: "DRAFT",
       requirePaid: true,
-      previewWatermark: false,
+      previewWatermark: true,
     },
   });
   await writeAudit({ actorId: actor.id, action: "gallery.create", entityType: "Gallery", entityId: gallery.id });
