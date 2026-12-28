@@ -47,7 +47,7 @@ export async function listActivePackages(actor: Actor) {
 export async function getCatalog() {
   const [packages, services, areas] = await Promise.all([
     prisma.package.findMany({
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: { services: { include: { service: true } }, addOns: { include: { service: true } } },
     }),
     prisma.service.findMany({ orderBy: { sortOrder: "asc" } }),

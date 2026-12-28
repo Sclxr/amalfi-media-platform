@@ -45,7 +45,7 @@ test("a realtor can request a shoot and an admin can quote it", async ({ page })
   await expect(page.getByText("Requested → Quoted")).toBeVisible();
 
   await page.goto("/admin/bookings/availability");
-  await expect(page.getByText("Monday 09:00–17:00")).toBeVisible();
+  await expect(page.getByText("Monday 09:00–17:00").first()).toBeVisible();
   await page.goto("/admin/orders/email");
   await expect(page).toHaveURL(/\/admin\/marketing\/transactional/);
   await expect(page.getByText("development only previews transactional email.")).toBeVisible();

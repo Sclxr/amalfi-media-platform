@@ -59,7 +59,7 @@ test("phase 3 availability, catalog, staff, audit, clients, follow-ups, and camp
   await page.getByLabel("New zone name").fill(`Phase3 zone ${stamp}`);
   await page.getByLabel("New zone travel fee").fill("12.00");
   await page.getByRole("button", { name: "Create travel zone" }).click();
-  await expect(page.getByLabel("Zone name", { exact: true }).last()).toHaveValue(`Phase3 zone ${stamp}`);
+  await expect(page.locator(`input[aria-label="Zone name"][value="Phase3 zone ${stamp}"]`)).toHaveValue(`Phase3 zone ${stamp}`);
   await page.screenshot({ path: `${shots}/phase3-catalog-create.png`, fullPage: true });
 
   const guest = await browser.newContext();

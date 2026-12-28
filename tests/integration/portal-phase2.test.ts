@@ -36,7 +36,7 @@ async function clientActor(stamp: string) {
 
 async function ensureCatalog(stamp: string) {
   const pkg = await prisma.package.create({
-    data: { name: "Intro", slug: stamp, priceCents: 12000, durationMin: 60, active: true },
+    data: { name: "Intro", slug: stamp, priceCents: 12000, durationMin: 60, active: true, sortOrder: 100 },
   });
   await prisma.serviceArea.create({
     data: { name: `${stamp}-core`, zipCodes: ["32801"], travelFeeCents: 0, active: true },
@@ -44,17 +44,29 @@ async function ensureCatalog(stamp: string) {
   await prisma.serviceArea.create({
     data: { name: `${stamp}-fallback`, zipCodes: [], travelFeeCents: 4500, active: true },
   });
+  const createdRules: string[] = [];
   for (const weekday of [1, 2, 3, 4, 5]) {
-    await prisma.availabilityRule.create({ data: { weekday, startMin: 9 * 60, endMin: 17 * 60 } });
+    const existing = await prisma.availabilityRule.findFirst({ where: { weekday } });
+    if (existing) continue;
+    const rule = await prisma.availabilityRule.create({ data: { weekday, startMin: 9 * 60, endMin: 17 * 60 } });
+    createdRules.push(rule.id);
   }
-  return pkg;
+  return { pkg, createdRules };
+}
+
+async function cleanupCatalog(stamp: string, pkgId: string, createdRules: string[]) {
+  await prisma.package.delete({ where: { id: pkgId } }).catch(() => undefined);
+  await prisma.serviceArea.deleteMany({ where: { name: { startsWith: stamp } } });
+  if (createdRules.length > 0) {
+    await prisma.availabilityRule.deleteMany({ where: { id: { in: createdRules } } });
+  }
 }
 
 describe("portal phase 2 booking and orders", () => {
   it("rejects invalid requests and creates no order", async () => {
     const stamp = `p2-invalid-${Date.now()}`;
     const { user, client, actor } = await clientActor(stamp);
-    const pkg = await ensureCatalog(stamp);
+    const { pkg, createdRules } = await ensureCatalog(stamp);
     const preferredDate = weekdayDate(4);
     try {
       const before = await prisma.order.count({ where: { clientId: client.id } });
@@ -109,8 +121,7 @@ describe("portal phase 2 booking and orders", () => {
       await prisma.blackoutDate.deleteMany({ where: { reason: "closed" } });
       await prisma.order.deleteMany({ where: { clientId: client.id } });
       await prisma.property.deleteMany({ where: { clientId: client.id } });
-      await prisma.package.delete({ where: { id: pkg.id } });
-      await prisma.serviceArea.deleteMany({ where: { name: { startsWith: stamp } } });
+      await cleanupCatalog(stamp, pkg.id, createdRules);
       await prisma.client.delete({ where: { id: client.id } });
       await prisma.user.delete({ where: { id: user.id } });
     }
@@ -119,7 +130,7 @@ describe("portal phase 2 booking and orders", () => {
   it("hides archived orders, reuses a property, and rate-limits the 11th request", async () => {
     const stamp = `p2-book-${Date.now()}`;
     const { user, client, actor } = await clientActor(stamp);
-    const pkg = await ensureCatalog(stamp);
+    const { pkg, createdRules } = await ensureCatalog(stamp);
     const preferredDate = weekdayDate(5);
     try {
       const first = await requestBooking(actor, {
@@ -181,8 +192,7 @@ describe("portal phase 2 booking and orders", () => {
     } finally {
       await prisma.order.deleteMany({ where: { clientId: client.id } });
       await prisma.property.deleteMany({ where: { clientId: client.id } });
-      await prisma.package.delete({ where: { id: pkg.id } });
-      await prisma.serviceArea.deleteMany({ where: { name: { startsWith: stamp } } });
+      await cleanupCatalog(stamp, pkg.id, createdRules);
       await prisma.rateLimit.deleteMany({ where: { key: `amalfi:booking:${client.id}` } });
       await prisma.client.delete({ where: { id: client.id } });
       await prisma.user.delete({ where: { id: user.id } });

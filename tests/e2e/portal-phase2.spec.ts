@@ -44,7 +44,7 @@ test("book page shows live prices, travel, and rejects a blackout date", async (
     await expect(page.getByRole("heading", { name: "Book a shoot" })).toBeVisible();
     await expect(page.getByText(/package is \$/)).toBeVisible();
     await expect(page.getByText("Same-day preview · $75.00")).toBeVisible();
-    await expect(page.getByText("covers up to 3,000 sq ft")).toBeVisible();
+    await expect(page.getByText(/covers up to 3,000 sq ft/)).toBeVisible();
     await expect(page.getByRole("option", { name: "Multi-family" })).toBeAttached();
     await expect(page.getByRole("option", { name: "Rental" })).toBeAttached();
     await page.getByLabel("ZIP").fill("34741");
@@ -72,7 +72,7 @@ test("empty catalog shows an empty state and heading follows package price", asy
     sql(`UPDATE "Package" SET "priceCents" = 15000 WHERE slug = 'intro-photo'`);
     await clientSignIn(page);
     await page.goto("/portal/book");
-    await expect(page.getByText("package is $150.00")).toBeVisible();
+    await expect(page.getByText(/Introductory photography package is \$150\.00/)).toBeVisible();
     sql(`UPDATE "Package" SET active = false`);
     await page.goto("/portal/book");
     await expect(page.getByTestId("empty-state")).toBeVisible();
