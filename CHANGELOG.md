@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 — 2026-12-28
+
+### Changed
+
+- Client portal Phase 2 validates booking dates, ZIP codes, and travel, shows live package and add-on prices, and rate-limits requests. Invoices list Travel and Discount, and the receipt shows method, fee, refunds, and Zelle. Archived orders stay hidden on direct URLs. Media-only jobs are labeled, scheduled shoots show the local time and photographer first name, and staff notes stay off the portal unless marked client-visible. A full refund locks trusted downloads until staff re-enable them. Dispute lock and win keep order collection in step with the invoice. Gallery ZIP proxy timeout is 300 seconds.
+
 ## 0.31.0 — 2026-12-28
 
 ### Changed

@@ -54,7 +54,10 @@ test("staff do not see Clients and a portal request appears on Today", async ({ 
   await page.goto("/portal/book");
   await page.getByLabel("Property address").fill(address);
   await page.getByLabel("ZIP").fill("32801");
-  await page.getByLabel("Preferred date").fill("2026-11-03");
+  const preferred = new Date();
+  preferred.setUTCDate(preferred.getUTCDate() + 9);
+  while (preferred.getUTCDay() === 0 || preferred.getUTCDay() === 6) preferred.setUTCDate(preferred.getUTCDate() + 1);
+  await page.getByLabel("Preferred date").fill(preferred.toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Request booking" }).click();
   await expect(page.getByRole("heading", { name: address })).toBeVisible();
 

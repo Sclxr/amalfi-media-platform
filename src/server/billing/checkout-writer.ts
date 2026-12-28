@@ -159,12 +159,18 @@ export const prismaCheckoutWriter: CheckoutWriter = {
       const won = event.type === "charge.dispute.closed" && event.disputeStatus === "won";
       if (won && invoice.amountRefundedCents === 0 && invoice.amountPaidCents >= invoice.totalCents) {
         await tx.invoice.update({ where: { id: invoice.id }, data: { status: "PAID" } });
+        if (invoice.orderId) {
+          await tx.order.update({ where: { id: invoice.orderId }, data: { collection: "PAID" } });
+        }
         await tx.auditLog.create({
           data: { action: "invoice.dispute_won", entityType: "Invoice", entityId: invoice.id, after: json({ eventId: event.id }) },
         });
         return "restored";
       }
       await tx.invoice.update({ where: { id: invoice.id }, data: { status: "UNCOLLECTIBLE" } });
+      if (invoice.orderId) {
+        await tx.order.update({ where: { id: invoice.orderId }, data: { collection: "UNPAID" } });
+      }
       await tx.auditLog.create({
         data: { action: "invoice.dispute", entityType: "Invoice", entityId: invoice.id, after: json({ eventId: event.id, status: event.disputeStatus }) },
       });

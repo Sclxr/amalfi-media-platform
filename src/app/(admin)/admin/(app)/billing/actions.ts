@@ -33,7 +33,12 @@ export async function checkoutAction(invoiceId: string) {
 
 export async function trustedAction(formData: FormData) {
   const actor = await actorOr("/admin/login");
-  await setTrustedDownloads(actor, String(formData.get("clientId") ?? ""), formData.get("allow") === "on");
+  await setTrustedDownloads(
+    actor,
+    String(formData.get("clientId") ?? ""),
+    formData.get("allow") === "on",
+    formData.get("trustedAfterRefund") === "on",
+  );
   const returnTo = String(formData.get("returnTo") ?? "");
   redirect(returnTo.startsWith("/admin/clients") ? returnTo : "/admin/clients");
 }

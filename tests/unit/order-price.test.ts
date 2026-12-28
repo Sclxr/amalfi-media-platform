@@ -94,6 +94,12 @@ describe("listing order price", () => {
 
       const created = await createInvoiceForOrder(actor, order.id);
       expect(created).toHaveProperty("id");
+      if ("id" in created && created.id) {
+        const lines = await prisma.invoiceLineItem.findMany({ where: { invoiceId: created.id }, orderBy: { sortOrder: "asc" } });
+        expect(lines.some((line) => line.description === "Travel")).toBe(true);
+        expect(lines.some((line) => line.description === "Discount")).toBe(true);
+        expect(lines.reduce((sum, line) => sum + line.totalCents, 0)).toBe(10000 + 8000 + 2500 - 500);
+      }
       const again = await createInvoiceForOrder(actor, order.id);
       expect(again).toMatchObject({ error: "This order already has an invoice. Void it before creating another." });
       const synced = await setOrderPrice(actor, property.id, order.id, { mode: "custom", label: "Late", amount: "1" });

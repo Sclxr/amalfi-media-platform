@@ -363,7 +363,7 @@ export async function prepareListingGallery(actor: Actor, propertyId: string, in
         status: "REQUESTED",
         isMediaOnly: true,
         internalNotes: "listing-photos",
-        history: { create: { toStatus: "REQUESTED", actorId: actor.id, note: "Created as a media-only order for listing photos." } },
+        history: { create: { toStatus: "REQUESTED", actorId: actor.id, note: "Created as a media-only order for listing photos.", clientVisible: false } },
       },
     });
     return createGallery(actor, { orderId: order.id, title: property.addressLine1 });
@@ -409,12 +409,13 @@ export async function clientGallery(clientId: string, id: string) {
 
 export function downloadDecisionFor(gallery: {
   requirePaid: boolean;
-  client: { allowUnpaidDownloads: boolean };
+  client: { allowUnpaidDownloads: boolean; trustedAfterRefund?: boolean };
   order: { invoices: { status: string; createdAt: Date; amountRefundedCents: number }[] };
 }) {
   return galleryDownloadDecision({
     requirePaid: gallery.requirePaid,
     allowUnpaidDownloads: gallery.client.allowUnpaidDownloads,
+    trustedAfterRefund: gallery.client.trustedAfterRefund,
     invoiceStatus: bestInvoiceStatus(gallery.order.invoices),
   });
 }
@@ -441,15 +442,18 @@ export async function buildGalleryZip(files: { name: string; key: string }[]) {
   return { key };
 }
 
-export async function setTrustedDownloads(actor: Actor, clientId: string, allow: boolean) {
+export async function setTrustedDownloads(actor: Actor, clientId: string, allow: boolean, trustedAfterRefund = false) {
   if (!can(actor, "settings.manage")) throw new Error("Forbidden");
-  await prisma.client.update({ where: { id: clientId }, data: { allowUnpaidDownloads: allow } });
+  await prisma.client.update({
+    where: { id: clientId },
+    data: { allowUnpaidDownloads: allow, trustedAfterRefund: allow ? trustedAfterRefund : false },
+  });
   await writeAudit({
     actorId: actor.id,
     action: "client.downloads",
     entityType: "Client",
     entityId: clientId,
-    after: { allowUnpaidDownloads: allow },
+    after: { allowUnpaidDownloads: allow, trustedAfterRefund: allow ? trustedAfterRefund : false },
   });
 }
 

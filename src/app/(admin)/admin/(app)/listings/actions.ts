@@ -220,6 +220,7 @@ export async function listingStatusAction(propertyId: string, orderId: string, f
     String(formData.get("status") ?? ""),
     String(formData.get("note") ?? ""),
     String(formData.get("startLocal") ?? ""),
+    formData.get("clientVisible") === "on",
   );
   const notice = "error" in result && result.error ? result.error : "";
   redirect(withNotice(`/admin/listings/${propertyId}?tab=${formData.get("tab") === "bookings" ? "bookings" : "overview"}`, notice));

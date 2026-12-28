@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/data/status-badge";
 import { formatCents } from "@/lib/money";
+import { downloadAccessCopy } from "@/lib/gallery-access";
 import { canPayInvoice, invoiceStatusCopy, portalInvoiceQuote } from "@/lib/portal-invoice";
 import { getActor } from "@/server/auth/guards";
 import { billingStatus } from "@/server/services/billing";
@@ -30,7 +31,7 @@ export default async function PortalInvoicePage({
   const invoice = await prisma.invoice.findFirst({
     where: { id: scoped.id, clientId: actor.clientId, status: { not: "DRAFT" } },
     include: {
-      lineItems: true,
+      lineItems: { orderBy: { sortOrder: "asc" } },
       payments: true,
       order: { include: { property: true, galleries: { where: { status: "PUBLISHED" }, take: 1 } } },
     },
@@ -46,6 +47,9 @@ export default async function PortalInvoicePage({
   const payable = canPayInvoice(invoice.status);
   const awaitingZelle = invoice.order?.collection === "AWAITING_ZELLE" && payable;
   const gallery = invoice.order?.galleries[0];
+  const accessCopy = downloadAccessCopy(
+    invoice.status === "PAID" && invoice.amountRefundedCents > 0 ? "PARTIALLY_REFUNDED" : invoice.status,
+  );
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" href="/portal/invoices">
@@ -64,18 +68,30 @@ export default async function PortalInvoicePage({
       ) : null}
       {query.notice ? <p className="text-sm">{query.notice}</p> : null}
       <p className="text-sm">{invoiceStatusCopy(invoice.status)}</p>
+      {accessCopy ? <p className="text-sm">{accessCopy}</p> : null}
       {invoice.lineItems.map((line) => (
         <p key={line.id} className="text-sm">
           {line.description} · {formatCents(line.totalCents)}
         </p>
       ))}
-      {invoice.payments.map((payment) =>
-        payment.receiptUrl ? (
-          <a key={payment.id} className="text-sm text-primary" href={payment.receiptUrl}>
-            Receipt
-          </a>
-        ) : null,
-      )}
+      {invoice.amountRefundedCents > 0 ? <p className="text-sm">Amount refunded {formatCents(invoice.amountRefundedCents)}</p> : null}
+      {invoice.cardFeeCents > 0 ? (
+        <p className="text-sm">Card processing fee {formatCents(invoice.cardFeeCents)} on top of {formatCents(invoice.totalCents)}.</p>
+      ) : null}
+      {invoice.payments.map((payment) => (
+        <p key={payment.id} className="text-sm">
+          {payment.method === "zelle" ? "Paid by Zelle" : payment.method === "card" ? "Paid by card" : "Payment"} {formatCents(payment.amountCents)}
+          {payment.feeCents > 0 ? ` · fee ${formatCents(payment.feeCents)}` : ""}
+          {payment.receiptUrl ? (
+            <>
+              {" "}
+              <a className="text-primary" href={payment.receiptUrl}>
+                Receipt
+              </a>
+            </>
+          ) : null}
+        </p>
+      ))}
       {payable ? (
         <Card>
           <CardHeader>

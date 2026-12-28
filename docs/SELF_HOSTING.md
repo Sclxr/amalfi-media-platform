@@ -104,6 +104,14 @@ sudo nginx -t && sudo systemctl reload nginx
 
 The same line belongs in the app host snippet when production is cut over. Do not change `amalfimedia.xyz`.
 
+Gallery ZIP downloads can take longer than Nginx's default minute. The sample vhost files raise `proxy_read_timeout` and `proxy_send_timeout` to 300s on `/portal/galleries/*/zip` and `/portal/galleries/*/download`. After installing those files, confirm the live staging block:
+
+```bash
+sudo nginx -T | grep -n proxy_read_timeout
+```
+
+A large paid gallery download through staging Nginx should finish without a 504.
+
 The media locations are `internal`. A request from the internet to `/internal-media/` is not served. Only `X-Accel-Redirect` from the app can use them. The host Nginx aliases the same directories the containers write.
 
 Port 80 answers `/.well-known/acme-challenge/` from its own webroot, then redirects every other path to HTTPS. Staging uses `/var/www/letsencrypt-staging`. The app host uses `/var/www/letsencrypt-app`. Neither is the public site's webroot. Renewals keep working after the redirect is in place because the challenge location is matched first.

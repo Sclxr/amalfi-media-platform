@@ -483,6 +483,8 @@ model Client {
   privateNotes          String?
   /// Admin-controlled exception to pay-before-download.
   allowUnpaidDownloads  Boolean   @default(false)
+  /// Staff must re-enable this after a full refund before trusted downloads resume.
+  trustedAfterRefund    Boolean   @default(false)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   archivedAt            DateTime?
@@ -789,6 +791,8 @@ model OrderStatusHistory {
   toStatus   OrderStatus
   actorId    String?      @db.Uuid
   note       String?
+  /// Staff notes stay admin-only unless this is set. Portal booking notes are client-visible.
+  clientVisible Boolean   @default(false)
   createdAt  DateTime     @default(now())
   order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   actor      User?        @relation(fields: [actorId], references: [id])

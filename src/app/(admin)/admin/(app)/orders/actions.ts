@@ -19,7 +19,7 @@ async function actorOr(path: string) {
   return actor;
 }
 
-export type BookingState = { error?: string };
+export type BookingState = { error?: string; fieldErrors?: Record<string, string> };
 
 export async function requestBookingAction(_prev: BookingState, formData: FormData): Promise<BookingState> {
   const actor = await actorOr("/portal/login");
@@ -34,9 +34,11 @@ export async function requestBookingAction(_prev: BookingState, formData: FormDa
       preferredDate: String(formData.get("preferredDate") ?? ""),
       instructions: String(formData.get("instructions") ?? ""),
     });
-    if ("error" in result && result.error) return { error: result.error };
+    if ("error" in result && result.error) {
+      return { error: result.error, fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined };
+    }
     if (!("id" in result)) return { error: "Could not request the booking." };
-    redirect(`/portal/orders/${result.id}`);
+    redirect(`/portal/orders/${result.id}?requested=1${result.reusedProperty ? "&reused=1" : ""}`);
   } catch (error) {
     unstable_rethrow(error);
     return { error: error instanceof Error ? error.message : "Could not request the booking." };
@@ -64,6 +66,7 @@ export async function statusOrderAction(orderId: string, formData: FormData) {
     String(formData.get("status") ?? ""),
     String(formData.get("note") ?? ""),
     String(formData.get("startLocal") ?? ""),
+    formData.get("clientVisible") === "on",
   );
   const notice = "error" in result && result.error ? result.error : "";
   const { listingPathForOrder } = await import("@/server/services/orders");

@@ -91,6 +91,10 @@ describe("phase 1 portal and today", () => {
     const pkg = await prisma.package.create({
       data: { name: "Intro", slug: stamp, priceCents: 12000, durationMin: 60, active: true },
     });
+    await prisma.serviceArea.create({
+      data: { name: `${stamp}-core`, zipCodes: ["32801"], travelFeeCents: 0, active: true },
+    });
+    await prisma.availabilityRule.create({ data: { weekday: 3, startMin: 9 * 60, endMin: 17 * 60 } });
     const actor = {
       id: user.id,
       email: user.email,
@@ -223,6 +227,7 @@ describe("phase 1 downloads", () => {
   it("keeps downloads open after a partial refund and locked after a full refund unless trusted", () => {
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "PARTIALLY_REFUNDED" }).allowed).toBe(true);
     expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: false, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
-    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).reason).toBe("trusted-client");
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, invoiceStatus: "REFUNDED" }).allowed).toBe(false);
+    expect(galleryDownloadDecision({ requirePaid: true, allowUnpaidDownloads: true, trustedAfterRefund: true, invoiceStatus: "REFUNDED" }).reason).toBe("trusted-client");
   });
 });
