@@ -6,6 +6,7 @@ export type Actor = {
   name: string;
   role: Role;
   clientId: string | null;
+  clientArchived?: boolean;
   permissions: ReadonlySet<Permission>;
 };
 

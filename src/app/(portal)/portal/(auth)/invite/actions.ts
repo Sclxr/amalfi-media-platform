@@ -1,19 +1,21 @@
 "use server";
 
 import { headers } from "next/headers";
+import { trustedClientIp } from "@/lib/client-ip";
 import { normalizeEmail } from "@/lib/email";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/server/rate-limit";
 import { getActor } from "@/server/auth/guards";
 import { getEnv } from "@/server/env";
-import { claimListingInvite, prepareInviteSignIn, userForInvitePassword } from "@/server/services/invites";
+import { claimListingInvite, prepareInviteSignIn } from "@/server/services/invites";
+import { prisma } from "@/server/db/prisma";
 
 export async function preparePortalSignInCode(input: { email: string; invite?: string }) {
   const headerList = await headers();
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = trustedClientIp(headerList);
   const email = normalizeEmail(input.email) ?? "";
   const env = getEnv();
   const max = env.APP_ENV === "production" || env.APP_ENV === "staging" ? 5 : 30;
-  const decision = consumeRateLimit(`otp-send:${email}:${forwarded}`, { windowMs: 15 * 60 * 1000, max });
+  const decision = await consumeRateLimit(`otp-send:${email}:${ip}`, { windowMs: 15 * 60 * 1000, max });
   if (!decision.allowed) return { error: "Too many codes. Try again in a few minutes." as const };
   if (!email) return { error: "Enter a valid email." as const };
   if (input.invite) {
@@ -25,18 +27,30 @@ export async function preparePortalSignInCode(input: { email: string; invite?: s
 
 export async function claimListingInviteAction(input: { token: string; email?: string; password?: string }) {
   const headerList = await headers();
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = trustedClientIp(headerList);
   const email = input.email?.trim().toLowerCase() ?? "";
-  const decision = consumeRateLimit(`invite:${email}:${forwarded}`, { windowMs: 15 * 60 * 1000, max: 10 });
+  const env = getEnv();
+  const max = env.APP_ENV === "production" || env.APP_ENV === "staging" ? 5 : 40;
+  const decision = await consumeRateLimit(`invite:${email || "session"}:${ip}`, { windowMs: 15 * 60 * 1000, max });
   if (!decision.allowed) return { error: "Too many attempts. Try again in a few minutes." as const };
 
+  if (input.password) {
+    return { error: "Confirm your email with the sign-in code before claiming this invite." as const };
+  }
+
   const actor = await getActor();
-  const user = input.password
-    ? await userForInvitePassword(email, input.password)
-    : actor
-      ? { id: actor.id, email: actor.email, clientId: actor.clientId }
-      : null;
-  const result = await claimListingInvite({ token: input.token, user });
+  if (!actor) return { error: "Sign in to claim this listing." as const };
+  const account = await prisma.user.findUnique({
+    where: { id: actor.id },
+    select: { emailVerified: true },
+  });
+  if (!account?.emailVerified) {
+    return { error: "Confirm your email before claiming this invite." as const };
+  }
+  const result = await claimListingInvite({
+    token: input.token,
+    user: { id: actor.id, email: actor.email, clientId: actor.clientId },
+  });
   if ("error" in result) return { error: result.error };
   return { ok: true as const, already: result.already, next: result.next };
 }

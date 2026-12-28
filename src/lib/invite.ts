@@ -42,7 +42,7 @@ export function claimDecision(input: ClaimCheck): { ok: true; already: boolean }
     return { ok: false, error: "This invite link is invalid or expired." };
   }
   if (input.invite.usedAt) return { ok: false, error: "This invite link was already used." };
-  if (!input.user) return { ok: false, error: "Email or password is incorrect." };
+  if (!input.user) return { ok: false, error: "Sign in to claim this listing." };
   if (input.user.email.trim().toLowerCase() !== input.invite.clientEmail.trim().toLowerCase()) {
     return { ok: false, error: "Use the email this listing was created for." };
   }

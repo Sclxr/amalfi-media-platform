@@ -99,7 +99,6 @@ export function LoginForm({ next, registerHref, invite }: { next: string; regist
 }
 
 export function RegisterForm({ next, invite }: { next: string; invite?: string }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -123,25 +122,8 @@ export function RegisterForm({ next, invite }: { next: string; invite?: string }
       setError(result.error.message ?? "Could not create the account.");
       return;
     }
-    if (invite) {
-      const claimed = await claimListingInviteAction({ token: invite, email, password });
-      if ("error" in claimed && claimed.error) {
-        setPending(false);
-        setError(claimed.error);
-        return;
-      }
-      const signedIn = await authClient.signIn.email({ email, password });
-      setPending(false);
-      if (signedIn.error) {
-        setError(signedIn.error.message ?? "Confirm your email, then sign in.");
-        return;
-      }
-      router.push(claimed.next && claimed.next.startsWith("/portal/") ? claimed.next : next);
-      router.refresh();
-      return;
-    }
     setPending(false);
-    setMessage("Confirm your email before signing in. In local development the link is saved for preview.");
+    setMessage("Confirm your email before signing in. Invite accounts use the email code.");
   }
 
   return (

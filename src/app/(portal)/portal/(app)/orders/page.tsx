@@ -11,6 +11,7 @@ export const metadata = { title: "Orders" };
 export default async function PortalOrdersPage() {
   const actor = await getActor();
   if (!actor) redirect("/portal/login");
+  if (!actor.clientId || actor.clientArchived) redirect("/portal");
   const orders = await clientScope(actor).orders.list();
   return (
     <div className="space-y-6">

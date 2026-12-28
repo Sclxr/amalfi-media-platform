@@ -1,12 +1,24 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const password = process.env.SEED_ADMIN_PASSWORD ?? "Amalfi-Demo-2026!";
+const databaseUrl = process.env.DATABASE_URL ?? "postgresql://amalfi:amalfi@127.0.0.1:5432/amalfi_dev";
 const shots = "/opt/cursor/artifacts/screenshots";
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+function sql(query: string) {
+  return execFileSync("psql", [databaseUrl, "-tA", "-c", query], { encoding: "utf8" }).trim();
+}
+
+function codeFor(email: string) {
+  const value = sql(`SELECT value->>'code' FROM "AppSetting" WHERE key = 'dev.portalOtp:${email}'`);
+  expect(value, email).toMatch(/^\d{6}$/);
+  return value;
+}
 
 async function setTheme(page: Page, theme: "light" | "dark") {
   await page.evaluate((value) => localStorage.setItem("theme", value), theme);
@@ -20,7 +32,6 @@ test("an admin can copy an invite and a new account claims that gallery", async 
   const stamp = Date.now();
   const email = `invite-${stamp}@example.com`;
   const address = `${stamp} Invite Way`;
-  const clientPassword = "Invite-Claim-2026!";
 
   await page.goto("/admin/login");
   await page.getByLabel("Email").fill("eathen@amalfimedia.xyz");
@@ -89,13 +100,14 @@ test("an admin can copy an invite and a new account claims that gallery", async 
   await setTheme(guestPage, "light");
   await guestPage.getByRole("link", { name: "Create an account" }).click();
   await expect(guestPage).toHaveURL(/\/portal\/register\?/);
-  await guestPage.getByRole("button", { name: "Create a password instead" }).click();
   expect(guestPage.url()).toContain("invite=");
   expect(guestPage.url()).toContain("next=");
-  await guestPage.getByLabel("Name").fill("Riley Chen");
+  await expect(guestPage.getByRole("button", { name: "Create a password instead" })).toHaveCount(0);
   await guestPage.getByLabel("Email").fill(email);
-  await guestPage.getByLabel("Password").fill(clientPassword);
-  await guestPage.getByRole("button", { name: "Create account" }).click();
+  await guestPage.getByRole("button", { name: "Email me a code" }).click();
+  await expect(guestPage.getByLabel("Sign-in code")).toBeVisible();
+  await guestPage.getByLabel("Sign-in code").fill(codeFor(email));
+  await guestPage.getByRole("button", { name: "Sign in" }).click();
   await expect(guestPage.getByRole("heading", { name: address })).toBeVisible({ timeout: 20_000 });
   await expect(guestPage).toHaveURL(/\/portal\/galleries\//);
   await guestPage.screenshot({ path: `${shots}/portal-invite-gallery-light.png`, fullPage: true });

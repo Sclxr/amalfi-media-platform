@@ -80,6 +80,12 @@ describe("invite claim", () => {
       expect(wrong).toMatchObject({ error: "Use the email this listing was created for." });
       expect(await prisma.listingInvite.count({ where: { propertyId: property.id, usedAt: null } })).toBe(1);
 
+      const unverified = await claimListingInvite({ token, user: { id: user.id, email: user.email, clientId: null } });
+      expect(unverified).toMatchObject({ error: "Confirm your email before claiming this invite." });
+      expect((await prisma.client.findUnique({ where: { id: client.id } }))?.userId).toBeNull();
+      expect((await prisma.user.findUnique({ where: { id: user.id } }))?.emailVerified).toBe(false);
+
+      await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
       const claimed = await claimListingInvite({ token, user: { id: user.id, email: user.email, clientId: null } });
       expect(claimed).toMatchObject({ ok: true, already: false });
       expect((await prisma.client.findUnique({ where: { id: client.id } }))?.userId).toBe(user.id);
@@ -113,8 +119,11 @@ describe("invite claim", () => {
       if (otpUser) await prisma.user.delete({ where: { id: otpUser.id } });
 
       const fresh = await prisma.user.create({ data: { name: "New Person", email: `${stamp}-new@example.com`, role: "CLIENT", emailVerified: false } });
-      await ensureClientProfile({ id: fresh.id, email: fresh.email, name: fresh.name, emailVerified: false });
-      await ensureClientProfile({ id: fresh.id, email: fresh.email, name: fresh.name, emailVerified: false });
+      expect(await ensureClientProfile({ id: fresh.id, email: fresh.email, name: fresh.name, emailVerified: false })).toBeNull();
+      expect(await prisma.client.count({ where: { email: fresh.email } })).toBe(0);
+      await prisma.user.update({ where: { id: fresh.id }, data: { emailVerified: true } });
+      await ensureClientProfile({ id: fresh.id, email: fresh.email, name: fresh.name, emailVerified: true });
+      await ensureClientProfile({ id: fresh.id, email: fresh.email, name: fresh.name, emailVerified: true });
       expect(await prisma.client.count({ where: { email: fresh.email } })).toBe(1);
       await prisma.client.deleteMany({ where: { userId: fresh.id } });
       await prisma.user.delete({ where: { id: fresh.id } });

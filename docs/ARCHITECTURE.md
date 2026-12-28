@@ -36,7 +36,7 @@ Better Auth with the Prisma adapter, database sessions, and argon2id (`memoryCos
 
 Optional TOTP is on `/admin/account`. Login accepts an authenticator code when 2FA is enabled.
 
-Login is limited to 5 attempts per 15 minutes per account and IP in process memory, and Better Auth also rate-limits `/sign-in/email` in the `rateLimit` table. Password reset is limited to 3 per hour. The account limiter is per process. The database limiter is shared by every instance that uses that database.
+Login is limited to 5 attempts per 15 minutes per account and IP. The custom login, OTP, password-reset, and invite limiters share the Postgres `rateLimit` table with Better Auth. Client IP is taken from `X-Real-IP`, or from the rightmost `X-Forwarded-For` hop. Password reset is limited to 3 per hour.
 
 ## Pay before download
 

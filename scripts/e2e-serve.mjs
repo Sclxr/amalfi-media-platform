@@ -1,5 +1,10 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+await prisma.rateLimit.deleteMany();
+await prisma.$disconnect();
 
 const mock = spawn(process.execPath, [path.resolve("scripts/stripe-mock.mjs")], {
   stdio: "inherit",

@@ -1,31 +1,31 @@
+import { redirect } from "next/navigation";
 import { getActor } from "@/server/auth/guards";
 import { writeAudit } from "@/server/audit";
-import { buildGalleryZip, clientGallery, downloadDecisionFor, readGalleryFile } from "@/server/services/galleries";
+import { mediaDownloadResponse } from "@/server/services/gallery-download";
+import { clientGallery, downloadDecisionFor } from "@/server/services/galleries";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getActor();
   if (!actor?.clientId) return new Response("Sign in required.", { status: 401 });
   const { id } = await context.params;
+  const assetId = new URL(request.url).searchParams.get("assetId")?.trim() ?? "";
+  if (!assetId) redirect(`/portal/galleries/${id}/zip`);
   const gallery = await clientGallery(actor.clientId, id);
   if (!gallery) return new Response("Not found.", { status: 404 });
   const decision = downloadDecisionFor(gallery);
   if (!decision.allowed) return new Response("Payment required before download.", { status: 402 });
-  const photos = gallery.assets.filter((asset) => asset.kind === "PHOTO");
-  if (photos.length === 0) return new Response("This gallery has no files.", { status: 404 });
-  const zip = await buildGalleryZip(photos.map((asset) => ({ name: asset.fileName, key: asset.storageKey })));
+  const asset = gallery.assets.find((item) => item.id === assetId && item.kind === "PHOTO");
+  if (!asset) return new Response("Not found.", { status: 404 });
   await writeAudit({
     actorId: actor.id,
     action: "gallery.download",
-    entityType: "Gallery",
-    entityId: id,
-    after: { photos: photos.length, reason: decision.reason },
+    entityType: "MediaAsset",
+    entityId: asset.id,
+    after: { galleryId: gallery.id, fileName: asset.fileName, reason: decision.reason },
   });
-  const file = await readGalleryFile(zip.key);
-  return new Response(new Uint8Array(file.bytes), {
-    headers: {
-      "Content-Type": "application/zip",
-      "Content-Disposition": 'attachment; filename="gallery.zip"',
-      "X-Accel-Redirect": `/internal-media/${zip.key}`,
-    },
+  return mediaDownloadResponse({
+    key: asset.storageKey,
+    contentType: asset.mimeType || "application/octet-stream",
+    fileName: asset.fileName,
   });
 }

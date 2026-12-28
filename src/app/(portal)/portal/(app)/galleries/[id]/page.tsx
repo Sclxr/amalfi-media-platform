@@ -65,15 +65,13 @@ export default async function PortalGalleryPage({
           id: asset.id,
           fileName: asset.fileName,
           src: `/portal/galleries/${gallery.id}/preview/${asset.id}`,
+          downloadHref: decision.allowed ? `/portal/galleries/${gallery.id}/download?assetId=${asset.id}` : undefined,
         }))}
       />
       {decision.allowed ? (
         <div className="flex flex-wrap gap-2">
-          <a className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground" href={`/portal/galleries/${gallery.id}/download`}>
-            Download
-          </a>
-          <a className="inline-flex h-12 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium" href={`/portal/galleries/${gallery.id}/zip`}>
-            Download zip
+          <a className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground" href={`/portal/galleries/${gallery.id}/zip`}>
+            Download all (ZIP)
           </a>
         </div>
       ) : (

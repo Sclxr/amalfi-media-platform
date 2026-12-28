@@ -1,7 +1,7 @@
 import "server-only";
 import { once } from "node:events";
-import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isSafeMediaKey } from "@/lib/media-sign";
 
@@ -61,7 +61,25 @@ export async function readMediaFile(root: string, key: string) {
   return readFile(resolveMediaPath(root, key));
 }
 
+export async function statMediaFile(root: string, key: string) {
+  return stat(resolveMediaPath(root, key));
+}
+
+export function openMediaStream(root: string, key: string) {
+  return createReadStream(resolveMediaPath(root, key));
+}
+
 export async function deleteMediaFile(root: string, key: string) {
   await rm(resolveMediaPath(root, key), { force: true });
+}
+
+export async function listMediaKeys(root: string, prefix: string) {
+  const dir = resolveMediaPath(root, prefix);
+  try {
+    const names = await readdir(dir);
+    return names.map((name) => `${prefix.replace(/\/$/, "")}/${name}`);
+  } catch {
+    return [];
+  }
 }
 

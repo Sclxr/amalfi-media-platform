@@ -8,10 +8,11 @@ import { writeAudit } from "@/server/audit";
 import { getEnv } from "@/server/env";
 import { logger } from "@/server/logger";
 import { assertPasswordAcceptable } from "@/lib/passwords";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { trustedClientIp } from "@/lib/client-ip";
+import { consumeRateLimit } from "@/server/rate-limit";
 import { loginCodeMessage, passwordResetMessage, verificationMessage } from "@/lib/email-messages";
 import { sendTransactional } from "@/server/email/send";
-import { ensureClientProfile } from "@/server/services/client-link";
+import { ensureClientProfile, revokeUnprovenCredentials } from "@/server/services/client-link";
 
 const env = getEnv();
 
@@ -21,11 +22,7 @@ const CLIENT_SESSION_SECONDS = 60 * 60 * 24 * 7;
 const LOGIN_ATTEMPT_MAX = env.APP_ENV === "production" || env.APP_ENV === "staging" ? 5 : 80;
 
 function clientIp(headers: Headers | undefined): string {
-  const forwarded = headers?.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return headers?.get("x-real-ip") ?? "unknown";
+  return trustedClientIp(headers);
 }
 
 export const auth = betterAuth({
@@ -37,6 +34,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     minPasswordLength: 10,
     maxPasswordLength: 128,
     autoSignIn: true,
@@ -67,6 +65,17 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: false,
+    afterEmailVerification: async (user) => {
+      await revokeUnprovenCredentials(user.id);
+      const account = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true } });
+      if (account?.role !== "CLIENT") return;
+      await ensureClientProfile({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        emailVerified: true,
+      });
+    },
     sendVerificationEmail: async ({ user, url }) => {
       logger.info({ email: user.email }, "email verification requested");
       await sendTransactional(verificationMessage({ to: user.email, url }));
@@ -187,12 +196,12 @@ export const auth = betterAuth({
           };
         },
         after: async (user) => {
-          if (user.role !== "CLIENT") return;
+          if (user.role !== "CLIENT" || !user.emailVerified) return;
           await ensureClientProfile({
             id: user.id,
             email: user.email,
             name: user.name,
-            emailVerified: Boolean(user.emailVerified),
+            emailVerified: true,
           });
         },
       },
@@ -243,9 +252,14 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       const ip = clientIp(ctx.headers);
+      if (ctx.path === "/sign-up/email") {
+        throw new APIError("BAD_REQUEST", {
+          message: "Create a client account from an invite, then sign in with the email code.",
+        });
+      }
       if (ctx.path === "/sign-in/email") {
         const email = String(ctx.body?.email ?? "").toLowerCase().trim();
-        const decision = consumeRateLimit(`login:${email}:${ip}`, {
+        const decision = await consumeRateLimit(`login:${email}:${ip}`, {
           windowMs: 15 * 60 * 1000,
           max: LOGIN_ATTEMPT_MAX,
         });
@@ -265,7 +279,7 @@ export const auth = betterAuth({
       }
       if (ctx.path === "/email-otp/send-verification-otp" || ctx.path === "/sign-in/email-otp") {
         const email = String(ctx.body?.email ?? "").toLowerCase().trim();
-        const decision = consumeRateLimit(`otp:${ctx.path}:${email}:${ip}`, {
+        const decision = await consumeRateLimit(`otp:${ctx.path}:${email}:${ip}`, {
           windowMs: 15 * 60 * 1000,
           max: LOGIN_ATTEMPT_MAX,
         });
@@ -284,7 +298,7 @@ export const auth = betterAuth({
         }
       }
       if (ctx.path === "/request-password-reset") {
-        const decision = consumeRateLimit(`reset:${ip}`, {
+        const decision = await consumeRateLimit(`reset:${ip}`, {
           windowMs: 60 * 60 * 1000,
           max: 3,
         });
