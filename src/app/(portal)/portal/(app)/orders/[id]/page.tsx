@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { NoticeBanner } from "@/components/data/notice-banner";
+import { PortalCrumbs } from "@/components/portal/portal-crumbs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
@@ -29,14 +31,20 @@ export default async function PortalOrderPage({
   const gallery = order.galleries[0];
   return (
     <div className="space-y-6">
-      <Link className="text-sm text-primary" href="/portal/orders">
-        Orders
-      </Link>
+      <PortalCrumbs
+        items={[
+          { href: "/portal", label: "Home" },
+          { href: "/portal/orders", label: "Orders" },
+          { label: order.property.addressLine1 },
+        ]}
+      />
       {query.requested ? (
-        <p className="rounded-md border border-border px-4 py-3 text-sm" data-testid="request-received">
-          Request received. Amalfi will confirm the shoot time.
-          {query.reused ? " This listing was already on file, so the new request was added to it." : ""}
-        </p>
+        <div data-testid="request-received">
+          <NoticeBanner>
+            Request received. Amalfi will confirm the shoot time.
+            {query.reused ? " This listing was already on file, so the new request was added to it." : ""}
+          </NoticeBanner>
+        </div>
       ) : null}
       <div>
         <h1 className="break-words text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-4xl">{order.property.addressLine1}</h1>

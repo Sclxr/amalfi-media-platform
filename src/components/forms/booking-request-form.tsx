@@ -65,19 +65,25 @@ export function BookingRequestForm({
           {state.fieldErrors?.zip ? <p className="text-sm text-destructive">{state.fieldErrors.zip}</p> : null}
         </div>
       </div>
-      <label className="space-y-2 text-sm">
-        <span>Property type</span>
-        <select name="propertyType" className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base" defaultValue="SINGLE_FAMILY">
+      <div className="space-y-2">
+        <Label htmlFor="propertyType">Property type</Label>
+        <select
+          id="propertyType"
+          name="propertyType"
+          className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base"
+          defaultValue="SINGLE_FAMILY"
+        >
           {PROPERTY_TYPES.map((type) => (
             <option key={type} value={type}>
               {PROPERTY_TYPE_LABELS[type]}
             </option>
           ))}
         </select>
-      </label>
-      <label className="space-y-2 text-sm">
-        <span>Package</span>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="packageId">Package</Label>
         <select
+          id="packageId"
           name="packageId"
           className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base"
           required
@@ -91,7 +97,7 @@ export function BookingRequestForm({
           ))}
         </select>
         {selected?.maxSqft ? <p className="text-sm text-muted-foreground">This package covers up to {selected.maxSqft.toLocaleString()} sq ft.</p> : null}
-      </label>
+      </div>
       <fieldset className="space-y-2 text-sm">
         <legend className="font-medium">Add-ons</legend>
         {addOns.map((addOn) => (

@@ -191,8 +191,16 @@ export function ForgotPasswordForm({ loginHref }: { loginHref: string }) {
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" required />
       </div>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {message}
+        </p>
+      ) : null}
       <Button className="w-full" type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
@@ -232,7 +240,11 @@ export function ResetPasswordForm({ loginHref }: { loginHref: string }) {
         <Label htmlFor="password">New password</Label>
         <Input id="password" name="password" type="password" minLength={10} required />
       </div>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
       <Button className="w-full" type="submit" disabled={pending || !token}>
         {pending ? "Saving…" : "Update password"}
       </Button>

@@ -39,8 +39,13 @@ export default async function PortalHomePage() {
         <EmptyState title="No orders yet" body="When Amalfi schedules a shoot, it will show up here." />
       ) : (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold">Recent orders</h2>
-          {orders.map((order) => (
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">Recent orders</h2>
+            <Link className="text-sm text-primary" href="/portal/orders">
+              View all orders
+            </Link>
+          </div>
+          {orders.slice(0, 5).map((order) => (
             <Link key={order.id} href={`/portal/orders/${order.id}`} className="block min-h-12 rounded-2xl border border-border bg-card p-4">
               <p className="text-base font-semibold">{order.property.addressLine1}</p>
               <p className="mt-1 text-sm text-muted-foreground">

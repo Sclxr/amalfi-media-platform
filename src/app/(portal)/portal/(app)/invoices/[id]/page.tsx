@@ -3,7 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { chooseInvoiceZelleAction, payInvoiceAction } from "@/app/(portal)/portal/(app)/invoices/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { NoticeBanner } from "@/components/data/notice-banner";
 import { StatusBadge } from "@/components/data/status-badge";
+import { PortalCrumbs } from "@/components/portal/portal-crumbs";
 import { formatCents } from "@/lib/money";
 import { downloadAccessCopy } from "@/lib/gallery-access";
 import { canPayInvoice, invoiceStatusCopy, portalInvoiceQuote } from "@/lib/portal-invoice";
@@ -52,23 +54,23 @@ export default async function PortalInvoicePage({
   );
   return (
     <div className="space-y-6">
-      <Link className="text-sm text-primary" href="/portal/invoices">
-        Invoices
-      </Link>
+      <PortalCrumbs
+        items={[
+          { href: "/portal", label: "Home" },
+          { href: "/portal/invoices", label: "Invoices" },
+          { label: invoice.number },
+        ]}
+      />
       <h1 className="text-3xl font-semibold tracking-tight">{invoice.number}</h1>
       <p className="text-sm text-muted-foreground">
         {formatCents(invoice.totalCents)} · <StatusBadge status={invoice.status} />
       </p>
-      {query.cancelled ? <p className="rounded-md border border-border px-4 py-3 text-sm">Checkout was cancelled. You can pay when you are ready.</p> : null}
-      {query.paid && invoice.status === "PAID" ? (
-        <p className="rounded-md border border-border px-4 py-3 text-sm">Payment received. This invoice is paid.</p>
-      ) : null}
-      {query.paid && invoice.status !== "PAID" ? (
-        <p className="rounded-md border border-border px-4 py-3 text-sm">Payment is processing. Refresh in a moment.</p>
-      ) : null}
-      {query.notice ? <p className="text-sm">{query.notice}</p> : null}
+      {query.cancelled ? <NoticeBanner>Checkout was cancelled. You can pay when you are ready.</NoticeBanner> : null}
+      {query.paid && invoice.status === "PAID" ? <NoticeBanner>Payment received. This invoice is paid.</NoticeBanner> : null}
+      {query.paid && invoice.status !== "PAID" ? <NoticeBanner>Payment is processing. Refresh in a moment.</NoticeBanner> : null}
+      {query.notice ? <NoticeBanner>{query.notice}</NoticeBanner> : null}
       <p className="text-sm">{invoiceStatusCopy(invoice.status)}</p>
-      {accessCopy ? <p className="text-sm">{accessCopy}</p> : null}
+      {accessCopy ? <NoticeBanner>{accessCopy}</NoticeBanner> : null}
       {invoice.lineItems.map((line) => (
         <p key={line.id} className="text-sm">
           {line.description} · {formatCents(line.totalCents)}

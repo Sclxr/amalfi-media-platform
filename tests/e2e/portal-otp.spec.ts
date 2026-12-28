@@ -123,8 +123,9 @@ test("an invite code attaches the existing client and does not create another", 
   const guestPage = await guest.newPage();
   await guestPage.goto(inviteUrl);
   await expect(guestPage.getByRole("heading", { name: "Gallery invite" })).toBeVisible();
-  await expect(guestPage.getByLabel("Email")).toHaveValue(email);
+  await expect(guestPage.getByLabel("Email")).toHaveValue("");
   await guestPage.screenshot({ path: `${shots}/portal-otp-invite-light.png`, fullPage: true });
+  await guestPage.getByLabel("Email").fill(email);
   await guestPage.getByRole("button", { name: "Email me a code" }).click();
   await expect(guestPage.getByLabel("Sign-in code")).toBeVisible();
   await guestPage.getByLabel("Sign-in code").fill(codeFor(email));

@@ -17,7 +17,18 @@ export default async function PortalOrdersPage() {
     <div className="space-y-6">
       <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-4xl">Orders</h1>
       {orders.length === 0 ? (
-        <EmptyState title="No orders yet" body="Request a shoot and it will show up here." />
+        <EmptyState
+          title="No orders yet"
+          body="Request a shoot and it will show up here."
+          action={
+            <Link
+              href="/portal/book"
+              className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+            >
+              Book a shoot
+            </Link>
+          }
+        />
       ) : (
         <div className="grid gap-3">
           {orders.map((order) => (

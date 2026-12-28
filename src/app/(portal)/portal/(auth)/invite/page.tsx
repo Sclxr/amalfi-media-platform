@@ -7,11 +7,8 @@ import { readInvite } from "@/server/services/invites";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
-  const token = (await searchParams).token?.trim() ?? "";
-  const invite = token ? await readInvite(token) : null;
-  if (!invite) return pageShare("Gallery invite", "Open a gallery invite from Amalfi Media.");
-  return pageShare(invite.address, `Gallery invite for ${invite.address} from Amalfi Media.`);
+export async function generateMetadata() {
+  return pageShare("Gallery invite", "Open a gallery invite from Amalfi Media.");
 }
 
 export default async function InvitePage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
@@ -33,7 +30,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
                 {invite.clientName} can open <span className="font-medium">{invite.address}</span>.
               </p>
               <p className="text-muted-foreground">Enter the email on this listing. The code signs you in and uses this link once.</p>
-              <PortalOtpForm next={next} invite={token} email={invite.clientEmail} note={null} />
+              <PortalOtpForm next={next} invite={token} note={null} />
               <Link className="inline-flex min-h-12 items-center text-primary" href={`/portal/register?${query}`}>
                 Create an account
               </Link>
