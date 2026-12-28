@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0 — 2026-12-28
+
+### Changed
+
+- Client portal Phase 1 closes public password signup, claims invites only after mailbox proof, and creates a Client only after verification. Invoice pages show the card fee, Zelle, and Checkout return banners. Draft invoices stay hidden. Gallery ZIP downloads stream, and each photo has its own download. Archived clients and unlinked client sign-ins see a closed-account screen. The Next.js framework upgrade stays on its own branch.
+
 ## 0.30.0 — 2026-12-26
 
 ### Changed

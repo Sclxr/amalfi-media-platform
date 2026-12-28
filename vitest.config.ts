@@ -26,6 +26,7 @@ export default defineConfig({
       ENCRYPTION_KEY: "test-only-encryption-key-32chars!",
       EMAIL_MARKETING_ENABLED: "false",
       EMAIL_DEV_PREVIEW: "true",
+      MEDIA_ROOT: "/tmp/amalfi-test-media",
     },
   },
 });

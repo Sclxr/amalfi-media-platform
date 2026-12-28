@@ -3,7 +3,6 @@ import type { Actor } from "@/lib/actor";
 import { normalizeEmail } from "@/lib/email";
 import { claimDecision, galleryDestination, hashInviteToken, INVITE_TTL_MS, newInviteToken } from "@/lib/invite";
 import { can } from "@/lib/permissions";
-import { verifyPassword } from "@/lib/password-hash";
 import { prisma } from "@/server/db/prisma";
 import { getEnv } from "@/server/env";
 import { writeAudit } from "@/server/audit";
@@ -158,6 +157,11 @@ export async function claimListingInvite(input: {
   });
   const user = input.user;
   if (!invite || !decision.ok || !user) return { error: decision.ok ? "This invite link is invalid or expired." : decision.error };
+  const account = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { emailVerified: true, email: true },
+  });
+  if (!account?.emailVerified) return { error: "Confirm your email before claiming this invite." as const };
   const gallery = await prisma.gallery.findFirst({
     where: {
       propertyId: invite.propertyId,
@@ -178,7 +182,6 @@ export async function claimListingInvite(input: {
           data: { userId: user.id },
         });
         if (claimed.count !== 1) throw new Error("claimed");
-        await tx.user.update({ where: { id: user.id }, data: { emailVerified: true } });
         await tx.listingInvite.update({ where: { id: invite.id }, data: { usedAt: new Date() } });
       });
     } catch (error) {
@@ -186,7 +189,6 @@ export async function claimListingInvite(input: {
       throw error;
     }
   } else {
-    await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
     await prisma.listingInvite.update({ where: { id: invite.id }, data: { usedAt: new Date() } });
   }
   await writeAudit({
@@ -197,18 +199,4 @@ export async function claimListingInvite(input: {
     after: { propertyId: invite.propertyId, already: decision.already },
   });
   return { ok: true as const, already: decision.already, next };
-}
-
-export async function userForInvitePassword(email: string, password: string) {
-  const normalized = normalizeEmail(email);
-  if (!normalized || !password) return null;
-  const user = await prisma.user.findUnique({
-    where: { email: normalized },
-    include: { accounts: true, client: { select: { id: true } } },
-  });
-  const account = user?.accounts.find((item) => item.providerId === "credential" && item.password);
-  if (!user || !account?.password) return null;
-  const matches = await verifyPassword(account.password, password);
-  if (!matches) return null;
-  return { id: user.id, email: user.email, clientId: user.client?.id ?? null };
 }

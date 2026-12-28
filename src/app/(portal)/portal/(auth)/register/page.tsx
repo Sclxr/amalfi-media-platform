@@ -1,4 +1,4 @@
-import { RegisterForm } from "@/components/forms/auth-forms";
+import Link from "next/link";
 import { InviteRegister } from "@/components/forms/invite-register";
 import { portalNext } from "@/lib/invite";
 import { PortalAuthShell } from "@/components/shell/portal-auth-shell";
@@ -15,10 +15,22 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <Card className="w-full">
         <CardHeader>
           <CardTitle className="text-[1.75rem] leading-tight">Create a client account</CardTitle>
-          <p className="text-base text-muted-foreground">New accounts are clients. Staff accounts are issued by Amalfi.</p>
+          <p className="text-base text-muted-foreground">
+            Client accounts open from an invite. Sign in with the email code after Amalfi sends the link.
+          </p>
         </CardHeader>
-        <CardContent>
-          {invite ? <InviteRegister next={next} invite={invite} /> : <RegisterForm next={next} />}
+        <CardContent className="space-y-4">
+          {invite ? (
+            <InviteRegister next={next} invite={invite} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Ask Amalfi Media for an invite, or{" "}
+              <Link className="text-primary" href={`/portal/login?next=${encodeURIComponent(next)}`}>
+                sign in
+              </Link>{" "}
+              if you already have a portal account.
+            </p>
+          )}
         </CardContent>
       </Card>
     </PortalAuthShell>

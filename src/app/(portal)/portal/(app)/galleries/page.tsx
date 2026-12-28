@@ -8,6 +8,7 @@ export const metadata = { title: "Galleries" };
 export default async function GalleriesPage() {
   const actor = await getActor();
   if (!actor) redirect("/portal/login");
+  if (!actor.clientId || actor.clientArchived) redirect("/portal");
   const galleries = await clientScope(actor).galleries.list();
   return (
     <div className="space-y-6">

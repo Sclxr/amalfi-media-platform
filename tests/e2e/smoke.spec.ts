@@ -132,7 +132,7 @@ test("screenshots of overview, CRM, and portal login", async ({ page }) => {
   await page.getByLabel("Email").fill("eathen@amalfimedia.xyz");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByTestId("overview")).toBeVisible();
+  await expect(page.getByRole("main").getByTestId("overview")).toBeVisible();
   await page.screenshot({ path: `${shots}/admin-overview-light.png`, fullPage: true });
   await page.goto("/admin/crm/leads");
   await expect(page.getByRole("link", { name: "Maya Ellison" })).toBeVisible();
@@ -143,7 +143,7 @@ test("screenshots of overview, CRM, and portal login", async ({ page }) => {
   await page.screenshot({ path: `${shots}/admin-crm-dark.png`, fullPage: true });
   await page.goto("/admin");
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.getByTestId("overview")).toBeVisible();
+  await expect(page.getByRole("main").getByTestId("overview")).toBeVisible();
   await page.screenshot({ path: `${shots}/admin-overview-dark.png`, fullPage: true });
 });
 

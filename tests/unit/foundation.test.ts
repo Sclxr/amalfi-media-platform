@@ -7,6 +7,8 @@ import { clientOrderLabel } from "@/lib/order-status";
 import { assertPasswordAcceptable } from "@/lib/passwords";
 import { applyOverrides, can, ROLE_PERMISSIONS } from "@/lib/permissions";
 import { consumeRateLimitWith } from "@/lib/rate-limit";
+import { trustedClientIp } from "@/lib/client-ip";
+import { isSessionCookieName } from "@/lib/session-cookie";
 import { normalizeEmail } from "@/lib/email";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { leadFormSchema } from "@/schemas/lead";
@@ -261,6 +263,11 @@ describe("staging access gate", () => {
         new NextRequest("https://staging.amalfimedia.xyz/admin", { headers: { cookie: "amalfi.session_token=present" } }),
       );
       expect(signedIn.status).toBe(200);
+      const forged = await proxy(
+        new NextRequest("http://localhost:3000/portal", { headers: { cookie: "foo_session_token=1" } }),
+      );
+      expect(forged.status).toBe(307);
+      expect(forged.headers.get("location")).toContain("/portal/login");
     } finally {
       if (previousEnv === undefined) delete process.env.APP_ENV;
       else process.env.APP_ENV = previousEnv;
@@ -280,6 +287,51 @@ describe("rate limit", () => {
       expect(consumeRateLimitWith(store, "login:a@b.c:1.1.1.1", rule, 1_000).allowed).toBe(true);
     }
     expect(consumeRateLimitWith(store, "login:a@b.c:1.1.1.1", rule, 1_000).allowed).toBe(false);
+  });
+
+  it("ignores a spoofed leftmost X-Forwarded-For when X-Real-IP is set", () => {
+    const headers = new Headers({
+      "x-real-ip": "203.0.113.9",
+      "x-forwarded-for": "198.51.100.1, 203.0.113.9",
+    });
+    expect(trustedClientIp(headers)).toBe("203.0.113.9");
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.10" }))).toBe("203.0.113.10");
+  });
+});
+
+describe("session cookie names", () => {
+  it("accepts only the Better Auth cookie names", () => {
+    expect(isSessionCookieName("amalfi.session_token")).toBe(true);
+    expect(isSessionCookieName("__Secure-amalfi.session_token")).toBe(true);
+    expect(isSessionCookieName("__Host-amalfi.session_token")).toBe(true);
+    expect(isSessionCookieName("foo_session_token")).toBe(false);
+  });
+});
+
+describe("email preview flag", () => {
+  it("refuses EMAIL_DEV_PREVIEW outside development and test", () => {
+    expect(() =>
+      parseEnv({
+        ...baseEnv,
+        APP_ENV: "production",
+        APP_URL: "https://app.amalfimedia.xyz",
+        MEDIA_ROOT: "/var/lib/amalfi/production/media",
+        DATABASE_URL: "postgresql://amalfi:secret@127.0.0.1:5432/amalfi_prod",
+        EMAIL_DEV_PREVIEW: "true",
+      }),
+    ).toThrow(/EMAIL_DEV_PREVIEW/);
+    expect(() =>
+      parseEnv({
+        ...baseEnv,
+        APP_ENV: "staging",
+        APP_URL: "https://staging.amalfimedia.xyz",
+        STAGING_BASIC_AUTH: "preview:secret",
+        MEDIA_ROOT: "/var/lib/amalfi/staging/media",
+        DATABASE_URL: "postgresql://amalfi_staging:secret@127.0.0.1:5432/amalfi_staging",
+        EMAIL_DEV_PREVIEW: "true",
+      }),
+    ).toThrow(/EMAIL_DEV_PREVIEW/);
+    expect(parseEnv({ ...baseEnv, APP_ENV: "development", EMAIL_DEV_PREVIEW: "true" }).emailDevPreview).toBe(true);
   });
 });
 

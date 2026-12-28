@@ -5,11 +5,11 @@ import { prisma } from "@/server/db/prisma";
 type ProfileUser = { id: string; email: string; name: string; emailVerified: boolean };
 
 /**
- * A new account gets a client only when that email is unused.
- * An existing client is attached only after the email is verified.
- * An unverified email never claims a client by itself.
+ * Create or attach a Client only after mailbox proof.
+ * An unverified email never claims or creates a client by itself.
  */
 export async function ensureClientProfile(user: ProfileUser) {
+  if (!user.emailVerified) return null;
   const linked = await prisma.client.findUnique({ where: { userId: user.id }, select: { id: true } });
   if (linked) return linked.id;
   const email = normalizeEmail(user.email);
@@ -18,7 +18,7 @@ export async function ensureClientProfile(user: ProfileUser) {
     where: { email: { equals: email, mode: "insensitive" } },
     select: { id: true, userId: true },
   });
-  if (user.emailVerified && matches.length === 1 && !matches[0]?.userId) {
+  if (matches.length === 1 && !matches[0]?.userId) {
     await prisma.client.update({ where: { id: matches[0].id }, data: { userId: user.id } });
     return matches[0].id;
   }
@@ -33,4 +33,10 @@ export async function ensureClientProfile(user: ProfileUser) {
     },
   });
   return created.id;
+}
+
+/** Drop passwords and sessions that existed before the mailbox was proven. */
+export async function revokeUnprovenCredentials(userId: string) {
+  await prisma.account.deleteMany({ where: { userId, providerId: "credential" } });
+  await prisma.session.deleteMany({ where: { userId } });
 }

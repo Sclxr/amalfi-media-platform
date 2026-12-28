@@ -83,6 +83,22 @@ export function PortalShell({ name, email, children }: { name: string; email: st
           <div role="dialog" aria-modal="true" aria-label="Account" className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-card p-5 pb-8 text-foreground" onClick={(event) => event.stopPropagation()}>
             <p className="text-lg font-semibold">{name}</p>
             <p className="mt-1 text-sm text-muted-foreground">{email}</p>
+            <div className="mt-4 grid gap-2">
+              <Link
+                href="/portal/book"
+                className="flex min-h-12 items-center rounded-xl border border-border px-4 text-sm font-medium"
+                onClick={() => setAccountOpen(false)}
+              >
+                Book
+              </Link>
+              <Link
+                href="/portal/invoices"
+                className="flex min-h-12 items-center rounded-xl border border-border px-4 text-sm font-medium"
+                onClick={() => setAccountOpen(false)}
+              >
+                Invoices
+              </Link>
+            </div>
             <LegalLinks className="mt-4" />
             <Button className="mt-2 w-full" onClick={() => void signOut()}>Sign out</Button>
             <Button className="mt-2 w-full" variant="secondary" onClick={() => setAccountOpen(false)}>Close</Button>

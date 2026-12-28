@@ -12,6 +12,7 @@ export const metadata = { title: "Your dashboard" };
 export default async function PortalHomePage() {
   const actor = await getActor();
   if (!actor) redirect("/portal/login");
+  if (!actor.clientId || actor.clientArchived) redirect("/portal");
   const scope = clientScope(actor);
   const [orders, invoices, galleries] = await Promise.all([scope.orders.list(), scope.invoices.list(), scope.galleries.list()]);
   return (

@@ -7,6 +7,7 @@ import { getEnv } from "@/server/env";
 import { deleteMediaFile, readMediaFile, resolveMediaPath, writeMediaFile } from "@/server/storage/filesystem";
 import { writeAudit } from "@/server/audit";
 import { streamStoredZip, uniqueZipKey } from "@/lib/zip-store";
+import { sweepTempZips } from "@/server/services/gallery-download";
 import { galleryInviteMessage } from "@/lib/email-messages";
 import { inviteEmailNotice } from "@/lib/transactional-email";
 import { previewServable } from "@/lib/preview-access";
@@ -436,6 +437,7 @@ export async function buildGalleryZip(files: { name: string; key: string }[]) {
     return { name, sourcePath: resolveMediaPath(env.MEDIA_ROOT!, file.key) };
   });
   await streamStoredZip(resolveMediaPath(env.MEDIA_ROOT, key), entries);
+  await sweepTempZips();
   return { key };
 }
 

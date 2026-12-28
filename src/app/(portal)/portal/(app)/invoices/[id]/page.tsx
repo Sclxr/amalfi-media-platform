@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { checkoutAction } from "@/app/(admin)/admin/(app)/billing/actions";
+import { chooseInvoiceZelleAction, payInvoiceAction } from "@/app/(portal)/portal/(app)/invoices/[id]/actions";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/data/status-badge";
 import { formatCents } from "@/lib/money";
+import { canPayInvoice, invoiceStatusCopy, portalInvoiceQuote } from "@/lib/portal-invoice";
 import { getActor } from "@/server/auth/guards";
 import { billingStatus } from "@/server/services/billing";
+import { clientScope } from "@/server/db/scoped";
 import { prisma } from "@/server/db/prisma";
+import { getEnv } from "@/server/env";
 
 export const metadata = { title: "Invoice" };
 
@@ -14,19 +19,33 @@ export default async function PortalInvoicePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; paid?: string; cancelled?: string; zelle?: string }>;
 }) {
   const actor = await getActor();
   if (!actor?.clientId) redirect("/portal/login");
   const { id } = await params;
   const query = await searchParams;
+  const scoped = await clientScope(actor).invoices.get(id);
+  if (!scoped) notFound();
   const invoice = await prisma.invoice.findFirst({
-    where: { id, clientId: actor.clientId },
-    include: { lineItems: true, payments: true },
+    where: { id: scoped.id, clientId: actor.clientId, status: { not: "DRAFT" } },
+    include: {
+      lineItems: true,
+      payments: true,
+      order: { include: { property: true, galleries: { where: { status: "PUBLISHED" }, take: 1 } } },
+    },
   });
   if (!invoice) notFound();
   const stripe = billingStatus();
-  const pay = checkoutAction.bind(null, invoice.id);
+  const env = getEnv();
+  const quote = portalInvoiceQuote({
+    totalCents: invoice.totalCents,
+    percentBps: env.cardFeePercentBps,
+    fixedCents: env.cardFeeFixedCents,
+  });
+  const payable = canPayInvoice(invoice.status);
+  const awaitingZelle = invoice.order?.collection === "AWAITING_ZELLE" && payable;
+  const gallery = invoice.order?.galleries[0];
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" href="/portal/invoices">
@@ -34,10 +53,17 @@ export default async function PortalInvoicePage({
       </Link>
       <h1 className="text-3xl font-semibold tracking-tight">{invoice.number}</h1>
       <p className="text-sm text-muted-foreground">
-        {formatCents(invoice.totalCents)} · {invoice.status}
+        {formatCents(invoice.totalCents)} · <StatusBadge status={invoice.status} />
       </p>
+      {query.cancelled ? <p className="rounded-md border border-border px-4 py-3 text-sm">Checkout was cancelled. You can pay when you are ready.</p> : null}
+      {query.paid && invoice.status === "PAID" ? (
+        <p className="rounded-md border border-border px-4 py-3 text-sm">Payment received. This invoice is paid.</p>
+      ) : null}
+      {query.paid && invoice.status !== "PAID" ? (
+        <p className="rounded-md border border-border px-4 py-3 text-sm">Payment is processing. Refresh in a moment.</p>
+      ) : null}
       {query.notice ? <p className="text-sm">{query.notice}</p> : null}
-      {!stripe.configured ? <p className="text-sm">Stripe is not configured.</p> : null}
+      <p className="text-sm">{invoiceStatusCopy(invoice.status)}</p>
       {invoice.lineItems.map((line) => (
         <p key={line.id} className="text-sm">
           {line.description} · {formatCents(line.totalCents)}
@@ -50,15 +76,55 @@ export default async function PortalInvoicePage({
           </a>
         ) : null,
       )}
-      {stripe.configured && invoice.status !== "PAID" ? (
-        <div className="space-y-3">
-          <form action={pay}>
-            <Button type="submit">Pay with Stripe</Button>
-          </form>
-          <p className="text-sm text-muted-foreground">
-            Paying confirms the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link>.
+      {payable ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pay this invoice</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p>Listing price {formatCents(quote.listingCents)}</p>
+            <p>Card processing fee {formatCents(quote.feeCents)}</p>
+            <p className="text-base font-semibold">Card total {formatCents(quote.cardTotalCents)}</p>
+            {env.zellePhone ? <p>Zelle, no card fee {formatCents(quote.zelleCents)}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              {stripe.configured ? (
+                <form action={payInvoiceAction.bind(null, invoice.id)}>
+                  <Button type="submit">Pay with Stripe</Button>
+                </form>
+              ) : (
+                <p className="text-sm">Stripe is not configured.</p>
+              )}
+              {env.zellePhone && invoice.orderId ? (
+                <form action={chooseInvoiceZelleAction.bind(null, invoice.id)}>
+                  <Button type="submit" variant="secondary">
+                    Pay with Zelle, no card fee
+                  </Button>
+                </form>
+              ) : null}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Paying confirms the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link>.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+      {awaitingZelle && env.zellePhone ? (
+        <div className="space-y-2 rounded-md border border-border p-4" data-testid="zelle-instructions">
+          <p className="font-medium">Pay with Zelle, no card fee</p>
+          <p>
+            Send {formatCents(quote.zelleCents)} via Zelle to {env.zellePhone}.
           </p>
+          <p>Then text that number once you have sent it.</p>
+          <p>
+            Put {invoice.order?.property.addressLine1 ?? invoice.number} and invoice {invoice.number} in the memo.
+          </p>
+          <p className="text-muted-foreground">Downloads stay locked until Amalfi confirms the Zelle payment.</p>
         </div>
+      ) : null}
+      {gallery ? (
+        <Link className="text-sm text-primary" href={`/portal/galleries/${gallery.id}`}>
+          Open gallery
+        </Link>
       ) : null}
     </div>
   );

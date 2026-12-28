@@ -16,6 +16,12 @@ function sql(query: string) {
   return execFileSync("psql", [databaseUrl, "-tA", "-c", query], { encoding: "utf8" }).trim();
 }
 
+function codeFor(email: string) {
+  const value = sql(`SELECT value->>'code' FROM "AppSetting" WHERE key = 'dev.portalOtp:${email}'`);
+  expect(value, email).toMatch(/^\d{6}$/);
+  return value;
+}
+
 function sign(payload: string) {
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", webhookSecret).update(`${timestamp}.${payload}`).digest("hex");
@@ -61,7 +67,6 @@ test("a new client claims a gallery, pays, and downloads", async ({ page, browse
   const stamp = Date.now();
   const email = `buy-${stamp}@example.com`;
   const address = `${stamp} Purchase Road`;
-  const clientPassword = "Invite-Claim-2026!";
 
   await page.goto("/admin/login");
   await page.getByLabel("Email").fill("eathen@amalfimedia.xyz");
@@ -100,11 +105,11 @@ test("a new client claims a gallery, pays, and downloads", async ({ page, browse
   await guestPage.goto(inviteUrl!);
   await guestPage.getByRole("link", { name: "Create an account" }).click();
   await expect(guestPage).toHaveURL(/next=/);
-  await guestPage.getByRole("button", { name: "Create a password instead" }).click();
-  await guestPage.getByLabel("Name").fill("Casey Nguyen");
   await guestPage.getByLabel("Email").fill(email);
-  await guestPage.getByLabel("Password").fill(clientPassword);
-  await guestPage.getByRole("button", { name: "Create account" }).click();
+  await guestPage.getByRole("button", { name: "Email me a code" }).click();
+  await expect(guestPage.getByLabel("Sign-in code")).toBeVisible();
+  await guestPage.getByLabel("Sign-in code").fill(codeFor(email));
+  await guestPage.getByRole("button", { name: "Sign in" }).click();
   await expect(guestPage.getByRole("heading", { name: address })).toBeVisible({ timeout: 20_000 });
   const galleryUrl = guestPage.url().split("?")[0]!;
   const image = guestPage.getByRole("img", { name: "front.png" });
@@ -122,7 +127,9 @@ test("a new client claims a gallery, pays, and downloads", async ({ page, browse
   await otherPage.getByLabel("Password").fill(password);
   await otherPage.getByRole("button", { name: "Sign in" }).click();
   await expect(otherPage.getByRole("heading", { name: /Hello, Jordan/ })).toBeVisible();
-  expect((await otherPage.goto(galleryUrl))?.status()).toBe(404);
+  await otherPage.goto(galleryUrl);
+  await expect(otherPage.getByTestId("portal-not-found")).toBeVisible();
+  await expect(otherPage.getByRole("heading", { name: address })).toHaveCount(0);
   await other.close();
 
   await page.getByRole("tab", { name: "Orders & Billing" }).click();
@@ -178,6 +185,9 @@ test("a new client claims a gallery, pays, and downloads", async ({ page, browse
   await guestPage.goto(`${galleryUrl}?paid=1`);
   await expect(guestPage.getByText("Payment received. You can download these photos.")).toBeVisible();
   await guestPage.screenshot({ path: `${shots}/gallery-paid-light.png`, fullPage: true });
+  const zip = await guestPage.request.get(`${galleryUrl}/zip`);
+  expect(zip.status()).toBe(200);
+  expect(zip.headers()["content-type"]).toContain("application/zip");
   const download = await guestPage.request.get(`${galleryUrl}/download`);
   expect(download.status()).toBe(200);
   expect(download.headers()["content-type"]).toContain("application/zip");

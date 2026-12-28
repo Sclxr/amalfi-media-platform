@@ -23,7 +23,7 @@ export async function getActor(): Promise<Actor | null> {
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {
-      client: { select: { id: true } },
+      client: { select: { id: true, archivedAt: true } },
       permissions: true,
     },
   });
@@ -41,6 +41,7 @@ export async function getActor(): Promise<Actor | null> {
     name: user.name,
     role,
     clientId: user.client?.id ?? null,
+    clientArchived: Boolean(user.client?.archivedAt),
     permissions,
   };
 }

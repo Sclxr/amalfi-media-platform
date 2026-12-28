@@ -11,6 +11,7 @@ export const metadata = { title: "Invoices" };
 export default async function PortalInvoicesPage() {
   const actor = await getActor();
   if (!actor) redirect("/portal/login");
+  if (!actor.clientId || actor.clientArchived) redirect("/portal");
   const invoices = await clientScope(actor).invoices.list();
   const stripe = billingStatus();
   return (

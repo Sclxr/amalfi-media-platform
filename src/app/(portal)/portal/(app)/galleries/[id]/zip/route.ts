@@ -1,6 +1,7 @@
 import { getActor } from "@/server/auth/guards";
 import { writeAudit } from "@/server/audit";
-import { buildGalleryZip, clientGallery, downloadDecisionFor, readGalleryFile } from "@/server/services/galleries";
+import { mediaDownloadResponse } from "@/server/services/gallery-download";
+import { buildGalleryZip, clientGallery, downloadDecisionFor } from "@/server/services/galleries";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getActor();
@@ -20,12 +21,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     entityId: gallery.id,
     after: { zip: true, photos: photos.length, reason: decision.reason },
   });
-  const file = await readGalleryFile(zip.key);
-  return new Response(new Uint8Array(file.bytes), {
-    headers: {
-      "Content-Type": "application/zip",
-      "Content-Disposition": 'attachment; filename="gallery.zip"',
-      "X-Accel-Redirect": `/internal-media/${zip.key}`,
-    },
+  return mediaDownloadResponse({
+    key: zip.key,
+    contentType: "application/zip",
+    fileName: "gallery.zip",
+    cleanup: true,
   });
 }

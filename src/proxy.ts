@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isSessionCookieName } from "@/lib/session-cookie";
 import { stagingGate } from "@/lib/staging-gate";
 
 const PUBLIC_PORTAL = [
@@ -10,7 +11,7 @@ const PUBLIC_PORTAL = [
 ];
 
 function hasSession(request: NextRequest) {
-  return request.cookies.getAll().some((cookie) => cookie.name.includes("session_token"));
+  return request.cookies.getAll().some((cookie) => isSessionCookieName(cookie.name));
 }
 
 export function proxy(request: NextRequest) {

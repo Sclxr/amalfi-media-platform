@@ -44,6 +44,7 @@ export const envSchema = z
     CARD_FEE_FIXED_CENTS: z.string().default("30"),
     ZELLE_PHONE: z.string().optional(),
     FOLLOW_UP_ALERTS_ENABLED: z.enum(["true", "false"]).default("false"),
+    MEDIA_X_ACCEL: z.enum(["true", "false"]).default("false"),
   })
   .superRefine((value, ctx) => {
     try {
@@ -61,6 +62,13 @@ export const envSchema = z
         code: "custom",
         path: ["EMAIL_MARKETING_ENABLED"],
         message: "EMAIL_MARKETING_ENABLED must stay false outside production.",
+      });
+    }
+    if ((value.APP_ENV === "production" || value.APP_ENV === "staging") && value.EMAIL_DEV_PREVIEW === "true") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_DEV_PREVIEW"],
+        message: "EMAIL_DEV_PREVIEW must stay false outside development and test.",
       });
     }
     if (value.APP_ENV === "staging") {
@@ -160,6 +168,7 @@ export type ParsedEnv = z.infer<typeof envSchema> & {
   cardFeeFixedCents: number;
   zellePhone?: string;
   followUpAlertsEnabled: boolean;
+  mediaXAccel: boolean;
 };
 
 function pathHasSegment(value: string, segment: string) {
@@ -197,5 +206,6 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
     cardFeeFixedCents: fees.fixedCents,
     zellePhone: parsed.ZELLE_PHONE?.trim() || undefined,
     followUpAlertsEnabled: parsed.FOLLOW_UP_ALERTS_ENABLED === "true",
+    mediaXAccel: parsed.MEDIA_X_ACCEL === "true",
   };
 }

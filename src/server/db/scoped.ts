@@ -22,11 +22,11 @@ export function clientScope(actor: Actor) {
     invoices: {
       list: () =>
         prisma.invoice.findMany({
-          where: { clientId },
+          where: { clientId, status: { not: "DRAFT" } },
           orderBy: { createdAt: "desc" },
           include: { order: { include: { property: { select: { addressLine1: true } } } } },
         }),
-      get: (id: string) => prisma.invoice.findFirst({ where: { id, clientId } }),
+      get: (id: string) => prisma.invoice.findFirst({ where: { id, clientId, status: { not: "DRAFT" } } }),
     },
     galleries: {
       list: () =>

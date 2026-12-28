@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function PortalPhotoGrid({ photos }: { photos: { id: string; fileName: string; src: string }[] }) {
+export function PortalPhotoGrid({
+  photos,
+}: {
+  photos: { id: string; fileName: string; src: string; downloadHref?: string }[];
+}) {
   const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {
@@ -55,6 +59,14 @@ export function PortalPhotoGrid({ photos }: { photos: { id: string; fileName: st
               >
                 Next
               </Button>
+              {photo.downloadHref ? (
+                <a
+                  className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+                  href={photo.downloadHref}
+                >
+                  Download
+                </a>
+              ) : null}
               <Button type="button" variant="secondary" onClick={() => setOpen(null)}>
                 Close
               </Button>
