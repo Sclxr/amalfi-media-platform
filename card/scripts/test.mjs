@@ -116,7 +116,7 @@ async function main() {
         hero: { left: heroBox.left, top: heroBox.top },
       };
     });
-    const shotPath = path.join(artifacts, `card_${vp.name}_full_v3.png`);
+    const shotPath = path.join(artifacts, `card_${vp.name}_full_v4.png`);
     await page.screenshot({ path: shotPath, fullPage: true });
     report.viewports[vp.name] = { overflow, hrefs, header, screenshot: shotPath };
     report.overflow[vp.name] = overflow;
@@ -135,6 +135,7 @@ async function main() {
     book: "https://amalfimedia.xyz/book/",
     website: "https://amalfimedia.xyz/",
     portfolio: "https://amalfimedia.xyz/portfolio/",
+    instagram: "https://www.instagram.com/amalfi.photography/",
   };
   const actual = {
     save: await page.locator("#save-contact").getAttribute("href"),
@@ -144,6 +145,15 @@ async function main() {
     book: await page.getByRole("link", { name: "Book a Shoot" }).getAttribute("href"),
     website: await page.getByRole("link", { name: /Website/ }).getAttribute("href"),
     portfolio: await page.getByRole("link", { name: /Portfolio/ }).getAttribute("href"),
+    instagram: await page.getByRole("link", { name: "Instagram @amalfi.photography" }).getAttribute("href"),
+  };
+  const instagramLink = page.getByRole("link", { name: "Instagram @amalfi.photography" });
+  report.instagram = {
+    href: await instagramLink.getAttribute("href"),
+    target: await instagramLink.getAttribute("target"),
+    rel: await instagramLink.getAttribute("rel"),
+    text: (await instagramLink.innerText()).replace(/\s+/g, " ").trim(),
+    height: await instagramLink.evaluate((el) => el.getBoundingClientRect().height),
   };
   report.hrefs = { expected, actual, match: JSON.stringify(expected) === JSON.stringify(actual) };
 
@@ -190,6 +200,8 @@ async function main() {
       tel: unfolded.includes("TEL;TYPE=CELL,VOICE:+13212466018"),
       email: unfolded.includes("EMAIL;TYPE=INTERNET:eathen@amalfimedia.xyz"),
       url: unfolded.includes("URL:https://amalfimedia.xyz"),
+      instagram: unfolded.includes("URL;TYPE=Instagram:https://www.instagram.com/amalfi.photography/"),
+      socialProfile: unfolded.includes("X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/amalfi.photography/"),
       adr:
         adrLine === "ADR;TYPE=WORK:;;;Orlando;Florida;;United States" &&
         adrParts.length === 7 &&
@@ -207,7 +219,7 @@ async function main() {
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#save-contact").click();
   const download = await downloadPromise;
-  const downloadPath = path.join(artifacts, "Eathen-Stroupe-v3.vcf");
+  const downloadPath = path.join(artifacts, "Eathen-Stroupe-v4.vcf");
   await download.saveAs(downloadPath);
   report.vcard.download = download.suggestedFilename();
 
@@ -246,6 +258,7 @@ async function main() {
     "https://amalfimedia.xyz/",
     "https://amalfimedia.xyz/book/",
     "https://amalfimedia.xyz/portfolio/",
+    "https://www.instagram.com/amalfi.photography/",
   ];
   report.links = await checkLinks(external);
 
@@ -256,7 +269,7 @@ async function main() {
     heroAvif: hero.ok ? Number(hero.headers.get("content-length") || 0) : null,
   };
 
-  await writeFile(path.join(artifacts, "card_test_report_v3.json"), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(path.join(artifacts, "card_test_report_v4.json"), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
 
   const failures = [];
@@ -265,6 +278,15 @@ async function main() {
     if (!data.header?.ok) failures.push(`${name} header mark misaligned`);
   }
   if (!report.hrefs.match) failures.push("href mismatch");
+  if (
+    report.instagram?.href !== "https://www.instagram.com/amalfi.photography/" ||
+    report.instagram?.target !== "_blank" ||
+    report.instagram?.rel !== "noopener noreferrer" ||
+    !report.instagram?.text.includes("@amalfi.photography") ||
+    (report.instagram?.height || 0) < 44
+  ) {
+    failures.push("instagram link invalid");
+  }
   if (!report.vcard.crlfOnly || !report.vcard.begin || !Object.values(report.vcard.fields).every(Boolean)) {
     failures.push("vcard invalid");
   }

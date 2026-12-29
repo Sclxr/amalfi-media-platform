@@ -332,6 +332,27 @@ h1 {
   font-weight: 600;
 }
 
+.row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-link .row-main {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-main svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
 .row-link:hover {
   border-color: rgba(227, 200, 135, 0.5);
 }

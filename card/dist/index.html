@@ -371,6 +371,27 @@ h1 {
   font-weight: 600;
 }
 
+.row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-link .row-main {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-main svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
 .row-link:hover {
   border-color: rgba(227, 200, 135, 0.5);
 }
@@ -552,7 +573,7 @@ h1 {
 
     </style>
     <script type="application/ld+json">
-      {"@context":"https://schema.org","@type":"Person","name":"Eathen Stroupe","jobTitle":"Founder & Photographer","worksFor":{"@type":"Organization","name":"Amalfi Media","url":"https://amalfimedia.xyz"},"url":"https://eathen.amalfimedia.xyz/","email":"eathen@amalfimedia.xyz","telephone":"+13212466018","address":{"@type":"PostalAddress","addressLocality":"Orlando","addressRegion":"FL","addressCountry":"US"},"image":"https://eathen.amalfimedia.xyz/og.jpg"}
+      {"@context":"https://schema.org","@type":"Person","name":"Eathen Stroupe","jobTitle":"Founder & Photographer","worksFor":{"@type":"Organization","name":"Amalfi Media","url":"https://amalfimedia.xyz"},"url":"https://eathen.amalfimedia.xyz/","email":"eathen@amalfimedia.xyz","telephone":"+13212466018","address":{"@type":"PostalAddress","addressLocality":"Orlando","addressRegion":"FL","addressCountry":"US"},"image":"https://eathen.amalfimedia.xyz/og.jpg","sameAs":["https://www.instagram.com/amalfi.photography/"]}
     </script>
   </head>
   <body>
@@ -613,6 +634,23 @@ h1 {
           <a class="row-link" href="https://amalfimedia.xyz/portfolio/">
             Portfolio
             <span>Selected work</span>
+          </a>
+          <a
+            class="row-link"
+            href="https://www.instagram.com/amalfi.photography/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram @amalfi.photography"
+          >
+            <span class="row-main">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                <circle cx="12" cy="12" r="3.6" />
+                <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
+              </svg>
+              Instagram
+            </span>
+            <span>@amalfi.photography</span>
           </a>
         </nav>
 

@@ -6,7 +6,7 @@ The built files live in `card/dist`. A deploy can copy that folder as-is. Rebuil
 
 ## Contact facts used on the card
 
-These values come from the existing project. Nothing else was added.
+These values come from the existing project, plus the Instagram URL Eathen supplied for this card.
 
 | Fact | Value | Source |
 | --- | --- | --- |
@@ -16,11 +16,12 @@ These values come from the existing project. Nothing else was added.
 | Website | https://amalfimedia.xyz | `landing/src/site.config.ts` |
 | Portfolio | https://amalfimedia.xyz/portfolio/ | `landing/src/pages/portfolio.astro` |
 | Booking | https://amalfimedia.xyz/book/ | `landing/src/pages/book.astro` |
+| Instagram | https://www.instagram.com/amalfi.photography/ (`@amalfi.photography`) | Provided by Eathen for this card. `landing/src/site.config.ts` still has an empty `socials` list |
 | Logo / favicon | AMALFI·MEDIA wordmark and `favicon.svg` | `landing/src/components/Header.astro`, `landing/public/favicon.svg` |
 | Colors and fonts | Gold `#c9a45c` / `#e3c887` on `#0a0a0a`, Manrope and Big Shoulders Display | `landing/src/styles/global.css`, `landing/src/layouts/Base.astro` |
 | Photos | Hero twilight exterior and portfolio stills | `landing/src/assets/` |
 
-Omitted because they are not in the repository: headshot (`site.about.headshot` is `null`), Instagram and other social profiles (`site.socials` is empty), LinkedIn, street address.
+Omitted because they are not in the repository: headshot (`site.about.headshot` is `null`), LinkedIn, other social profiles, street address. Instagram is on the card from the URL Eathen provided.
 
 ## Local build
 
