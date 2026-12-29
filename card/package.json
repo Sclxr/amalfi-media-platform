@@ -1,0 +1,15 @@
+{
+  "name": "amalfi-card",
+  "private": true,
+  "type": "module",
+  "description": "Standalone digital business card for eathen.amalfimedia.xyz",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "sharp": "0.34.5"
+  }
+}
