@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Eathen Stroupe · Amalfi Media</title>
+    <meta
+      name="description"
+      content="Eathen Stroupe, Founder and Photographer at Amalfi Media. Real estate photography and media production in Orlando, Florida."
+    />
+    <link rel="canonical" href="https://eathen.amalfimedia.xyz/" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="Eathen Stroupe · Amalfi Media" />
+    <meta
+      property="og:description"
+      content="Founder and Photographer. Real estate photography and media production in Orlando, Florida."
+    />
+    <meta property="og:url" content="https://eathen.amalfimedia.xyz/" />
+    <meta property="og:image" content="https://eathen.amalfimedia.xyz/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Twilight exterior photographed by Amalfi Media" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Eathen Stroupe · Amalfi Media" />
+    <meta
+      name="twitter:description"
+      content="Founder and Photographer. Real estate photography and media production in Orlando, Florida."
+    />
+    <meta name="twitter:image" content="https://eathen.amalfimedia.xyz/og.jpg" />
+    <link rel="preload" href="/fonts/manrope-latin-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders-display-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" as="image" type="image/avif" href="/media/hero-800.441bee55a2.avif" />
+    <style>
+      @font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-latin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  src: url("/fonts/big-shoulders-display-latin-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --gold: #c9a45c;
+  --gold-2: #e3c887;
+  --ink: #0a0a0a;
+  --charcoal: #121212;
+  --panel: #161616;
+  --paper: #f6f4ef;
+  --muted: rgba(255, 255, 255, 0.78);
+  --line: rgba(255, 255, 255, 0.14);
+  --focus: #e3c887;
+  --radius: 18px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: Manrope, system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.5;
+  background: var(--ink);
+  color: #fff;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+a.btn,
+.icon-btn {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 80;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+.page {
+  width: min(440px, 100%);
+  margin: 0 auto;
+  min-height: 100svh;
+  background: var(--ink);
+  position: relative;
+}
+
+.hero {
+  position: relative;
+  min-height: min(62svh, 520px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.hero > picture,
+.hero > picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 58%;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 10, 0.28) 0%, rgba(10, 10, 10, 0.08) 32%, rgba(10, 10, 10, 0.72) 72%, #0a0a0a 100%);
+}
+
+.hero-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 22px 0;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.mark img {
+  position: static;
+  inset: auto;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.mark span {
+  font-family: "Big Shoulders Display", Impact, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: 20px;
+}
+
+.mark span em {
+  font-style: normal;
+  color: var(--gold-2);
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: 0 22px 28px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--gold-2);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--gold);
+}
+
+h1 {
+  margin: 0;
+  font-family: "Big Shoulders Display", Impact, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.9;
+  font-size: clamp(52px, 16vw, 72px);
+}
+
+.role {
+  margin: 12px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.sheet {
+  padding: 8px 22px calc(36px + var(--safe-b));
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background: transparent;
+  color: #fff;
+  width: 100%;
+}
+
+.btn-gold {
+  background: var(--gold);
+  color: #0a0a0a;
+}
+.btn-gold:hover {
+  background: var(--gold-2);
+}
+
+.btn-ghost {
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.btn-ghost:hover {
+  border-color: var(--gold-2);
+  color: var(--gold-2);
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--charcoal);
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.icon-btn:hover {
+  border-color: rgba(227, 200, 135, 0.55);
+  color: var(--gold-2);
+}
+
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.links {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.row-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.row-link span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-link .row-main {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.row-main svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.row-link:hover {
+  border-color: rgba(227, 200, 135, 0.5);
+}
+
+.work {
+  margin-top: 36px;
+}
+
+.work h2,
+.share-block h2 {
+  margin: 0 0 14px;
+  font-family: "Big Shoulders Display", Impact, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 32px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #1a1a1a;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.shot picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #1a1a1a;
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shot.wide {
+  grid-column: 1 / -1;
+}
+
+.shot.wide picture {
+  aspect-ratio: 16 / 9;
+}
+
+.share-block {
+  margin-top: 32px;
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--gold-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.foot {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.foot p {
+  margin: 0 0 6px;
+}
+
+.lightbox {
+  position: relative;
+  border: 0;
+  padding: 0;
+  width: min(960px, calc(100% - 24px));
+  background: transparent;
+  color: #fff;
+}
+
+.lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.86);
+}
+
+.lightbox figure {
+  margin: 0;
+}
+
+.lightbox img {
+  width: 100%;
+  max-height: 78svh;
+  object-fit: contain;
+  background: #000;
+  border-radius: 12px;
+}
+
+.lightbox figcaption {
+  margin-top: 10px;
+  color: var(--paper);
+  font-size: 14px;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(10, 10, 10, 0.82);
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  body {
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(201, 164, 92, 0.08), transparent 55%),
+      #070707;
+  }
+
+  .page {
+    margin: 28px auto 40px;
+    min-height: calc(100svh - 68px);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero {
+    min-height: 460px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy,
+  .sheet > * {
+    animation: rise 0.7s ease both;
+  }
+  .sheet > *:nth-child(1) { animation-delay: 0.05s; }
+  .sheet > *:nth-child(2) { animation-delay: 0.1s; }
+  .sheet > *:nth-child(3) { animation-delay: 0.15s; }
+  .sheet > *:nth-child(4) { animation-delay: 0.2s; }
+  .sheet > *:nth-child(5) { animation-delay: 0.25s; }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+    </style>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Person","name":"Eathen Stroupe","jobTitle":"Founder & Photographer","worksFor":{"@type":"Organization","name":"Amalfi Media","url":"https://amalfimedia.xyz"},"url":"https://eathen.amalfimedia.xyz/","email":"eathen@amalfimedia.xyz","telephone":"+13212466018","address":{"@type":"PostalAddress","addressLocality":"Orlando","addressRegion":"FL","addressCountry":"US"},"image":"https://eathen.amalfimedia.xyz/og.jpg","sameAs":["https://www.instagram.com/amalfi.photography/"]}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="page">
+      <header class="hero">
+        <picture>
+              <source type="image/avif" srcset="/media/hero-800.441bee55a2.avif 800w, /media/hero-1200.f23a37192f.avif 1200w, /media/hero-1600.35f4f08c86.avif 1600w" sizes="(min-width: 720px) 440px, 100vw" />
+              <source type="image/webp" srcset="/media/hero-800.a383cab7bb.webp 800w, /media/hero-1200.1757be3537.webp 1200w, /media/hero-1600.a4526cb426.webp 1600w" sizes="(min-width: 720px) 440px, 100vw" />
+              <img src="/media/hero-1200.9c3ee94284.jpg" srcset="/media/hero-800.7c1ca0d54b.jpg 800w, /media/hero-1200.9c3ee94284.jpg 1200w, /media/hero-1600.ca55d3992f.jpg 1600w" sizes="(min-width: 720px) 440px, 100vw" alt="A house at dusk with warm light in the windows and a landscaped front walk" width="1200" height="800" loading="eager" decoding="async" fetchpriority="high" />
+            </picture>
+        <div class="hero-top">
+          <a class="mark" href="https://amalfimedia.xyz/">
+            <img src="/favicon.svg" width="32" height="32" alt="" />
+            <span>AMALFI<em>·</em>MEDIA</span>
+          </a>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow">Orlando, Florida</p>
+          <h1>Eathen<br />Stroupe</h1>
+          <p class="role">Founder &amp; Photographer</p>
+          <p class="meta">Amalfi Media · Real Estate Photography &amp; Media Production</p>
+        </div>
+      </header>
+
+      <main id="main" class="sheet">
+        <div class="actions">
+          <a class="btn btn-gold" id="save-contact" href="/eathen-stroupe.vcf">Save Contact</a>
+          <div class="quick">
+            <a class="icon-btn" href="tel:+13212466018" aria-label="Call Eathen Stroupe at (321) 246-6018">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M6.5 3.8h2.2l1.2 3.1-1.5 1.1a12.4 12.4 0 0 0 6.6 6.6l1.1-1.5 3.1 1.2v2.2c0 .9-.7 1.7-1.6 1.8A16.2 16.2 0 0 1 3.7 5.4c.1-.9.9-1.6 1.8-1.6Z" />
+              </svg>
+              Call
+            </a>
+            <a class="icon-btn" href="sms:+13212466018" aria-label="Text Eathen Stroupe at (321) 246-6018">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M5 6.5h14A1.5 1.5 0 0 1 20.5 8v7A1.5 1.5 0 0 1 19 16.5H9l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V8A1.5 1.5 0 0 1 5 6.5Z" />
+              </svg>
+              Text
+            </a>
+            <a class="icon-btn" href="mailto:eathen@amalfimedia.xyz" aria-label="Email Eathen Stroupe at eathen@amalfimedia.xyz">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3.5" y="5.5" width="17" height="13" rx="1.6" />
+                <path d="m4.2 7 7.8 6 7.8-6" />
+              </svg>
+              Email
+            </a>
+          </div>
+          <a class="btn btn-ghost" href="https://amalfimedia.xyz/book/">Book a Shoot</a>
+        </div>
+
+        <nav class="links" aria-label="Amalfi Media">
+          <a class="row-link" href="https://amalfimedia.xyz/">
+            Website
+            <span>amalfimedia.xyz</span>
+          </a>
+          <a class="row-link" href="https://amalfimedia.xyz/portfolio/">
+            Portfolio
+            <span>Selected work</span>
+          </a>
+          <a
+            class="row-link"
+            href="https://www.instagram.com/amalfi.photography/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram @amalfi.photography"
+          >
+            <span class="row-main">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                <circle cx="12" cy="12" r="3.6" />
+                <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
+              </svg>
+              Instagram
+            </span>
+            <span>@amalfi.photography</span>
+          </a>
+        </nav>
+
+        <section class="work" aria-labelledby="work-heading">
+          <h2 id="work-heading">Work</h2>
+          <div class="grid">
+            <button class="shot" type="button" data-shot data-full="/media/exterior-front-1200.4afac7a259.jpg" data-caption="Front exterior"><picture>
+              <source type="image/avif" srcset="/media/exterior-front-480.3b979a3903.avif 480w, /media/exterior-front-800.30579df735.avif 800w, /media/exterior-front-1200.980e63fd5e.avif 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/exterior-front-480.b68f302ff7.webp 480w, /media/exterior-front-800.8a708df81b.webp 800w, /media/exterior-front-1200.44ff81e885.webp 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/exterior-front-1200.4afac7a259.jpg" srcset="/media/exterior-front-480.b9ab404709.jpg 480w, /media/exterior-front-800.ea863a8afe.jpg 800w, /media/exterior-front-1200.4afac7a259.jpg 1200w" sizes="(min-width: 720px) 216px, 50vw" alt="Front of a tan stucco home with a tile roof, green double doors, palms and a curved driveway" width="1200" height="801" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/kitchen-island-1200.250ff81746.jpg" data-caption="Kitchen island"><picture>
+              <source type="image/avif" srcset="/media/kitchen-island-480.620bf50762.avif 480w, /media/kitchen-island-800.a50551db4d.avif 800w, /media/kitchen-island-1200.d6f013a7e2.avif 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/kitchen-island-480.566e6f1b32.webp 480w, /media/kitchen-island-800.84fcda5481.webp 800w, /media/kitchen-island-1200.38ef85b6c4.webp 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/kitchen-island-1200.250ff81746.jpg" srcset="/media/kitchen-island-480.e5421c56c8.jpg 480w, /media/kitchen-island-800.4811da4fbe.jpg 800w, /media/kitchen-island-1200.250ff81746.jpg 1200w" sizes="(min-width: 720px) 216px, 50vw" alt="White cabinets, a dark espresso island with four cream barstools, a wine fridge and wood-look tile floors" width="1200" height="801" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/aerial-lake-1200.a1ee453a0f.jpg" data-caption="Lake aerial"><picture>
+              <source type="image/avif" srcset="/media/aerial-lake-480.dcd6c70207.avif 480w, /media/aerial-lake-800.cb4b46b8d6.avif 800w, /media/aerial-lake-1200.55f9da903c.avif 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/aerial-lake-480.b81a292333.webp 480w, /media/aerial-lake-800.b915032cfb.webp 800w, /media/aerial-lake-1200.625debedf0.webp 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/aerial-lake-1200.a1ee453a0f.jpg" srcset="/media/aerial-lake-480.a58b55c4db.jpg 480w, /media/aerial-lake-800.f54e023923.jpg 800w, /media/aerial-lake-1200.a1ee453a0f.jpg 1200w" sizes="(min-width: 720px) 216px, 50vw" alt="Drone aerial of a home with a screened pool on a large lot beside a lake and golf-course-style lawn" width="1200" height="675" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/g1-800.758810a9b1.jpg" data-caption="Living room"><picture>
+              <source type="image/avif" srcset="/media/g1-480.1438ccf931.avif 480w, /media/g1-800.907804242a.avif 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/g1-480.374a484b73.webp 480w, /media/g1-800.5e908765d5.webp 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/g1-800.758810a9b1.jpg" srcset="/media/g1-480.5a4e93c8c3.jpg 480w, /media/g1-800.758810a9b1.jpg 800w" sizes="(min-width: 720px) 216px, 50vw" alt="Living room with a fireplace, white sofas, and dark wood floors" width="800" height="533" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/g3-800.f4533d4158.jpg" data-caption="Indoor-outdoor living"><picture>
+              <source type="image/avif" srcset="/media/g3-480.16769a9bad.avif 480w, /media/g3-800.e754cde70e.avif 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/g3-480.2a9e80b780.webp 480w, /media/g3-800.68a40f9f54.webp 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/g3-800.f4533d4158.jpg" srcset="/media/g3-480.367e317e5a.jpg 480w, /media/g3-800.f4533d4158.jpg 800w" sizes="(min-width: 720px) 216px, 50vw" alt="Living room opening through sliding doors to a screened pool" width="800" height="532" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/primary-bath-1200.56e1b2e7a4.jpg" data-caption="Primary bath"><picture>
+              <source type="image/avif" srcset="/media/primary-bath-480.4a8cfcb8a7.avif 480w, /media/primary-bath-800.740c287646.avif 800w, /media/primary-bath-1200.3ea29cda0b.avif 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/primary-bath-480.8db0553a79.webp 480w, /media/primary-bath-800.6700cc8e14.webp 800w, /media/primary-bath-1200.1e4332963b.webp 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/primary-bath-1200.56e1b2e7a4.jpg" srcset="/media/primary-bath-480.b60c574e3f.jpg 480w, /media/primary-bath-800.b95854062b.jpg 800w, /media/primary-bath-1200.56e1b2e7a4.jpg 1200w" sizes="(min-width: 720px) 216px, 50vw" alt="Double vanity with dark cabinets, a soaking tub and a sliding door to a private courtyard" width="1200" height="801" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/kitchen-white-1200.2c47a4f907.jpg" data-caption="White kitchen"><picture>
+              <source type="image/avif" srcset="/media/kitchen-white-480.bae02448f8.avif 480w, /media/kitchen-white-800.871f87f187.avif 800w, /media/kitchen-white-1200.19d49d4e2c.avif 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/kitchen-white-480.d7cfd1465b.webp 480w, /media/kitchen-white-800.ddcecf0714.webp 800w, /media/kitchen-white-1200.0fe5ae22c8.webp 1200w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/kitchen-white-1200.2c47a4f907.jpg" srcset="/media/kitchen-white-480.6dc2f86adf.jpg 480w, /media/kitchen-white-800.24448953ec.jpg 800w, /media/kitchen-white-1200.2c47a4f907.jpg 1200w" sizes="(min-width: 720px) 216px, 50vw" alt="White shaker kitchen with black pulls, stainless appliances and a view into an open living area" width="1200" height="801" loading="lazy" decoding="async" />
+            </picture></button>
+            <button class="shot" type="button" data-shot data-full="/media/svc-drone-800.a5e54af8db.jpg" data-caption="Aerial neighborhood"><picture>
+              <source type="image/avif" srcset="/media/svc-drone-480.75e5df3b90.avif 480w, /media/svc-drone-800.8401e8e9c3.avif 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <source type="image/webp" srcset="/media/svc-drone-480.17cde85e54.webp 480w, /media/svc-drone-800.3f95bc553d.webp 800w" sizes="(min-width: 720px) 216px, 50vw" />
+              <img src="/media/svc-drone-800.a5e54af8db.jpg" srcset="/media/svc-drone-480.5e16f3695d.jpg 480w, /media/svc-drone-800.a5e54af8db.jpg 800w" sizes="(min-width: 720px) 216px, 50vw" alt="Aerial view of homes beside water and trees" width="800" height="532" loading="lazy" decoding="async" />
+            </picture></button>
+          </div>
+        </section>
+
+        <section class="share-block" aria-labelledby="share-heading">
+          <h2 id="share-heading">Share</h2>
+          <button class="btn btn-ghost" type="button" id="share-btn">Share Profile</button>
+          <p class="status" id="share-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <footer class="foot">
+          <p>Amalfi Media · Orlando, Florida</p>
+          <p><a href="tel:+13212466018">(321) 246-6018</a> · <a href="mailto:eathen@amalfimedia.xyz">eathen@amalfimedia.xyz</a></p>
+        </footer>
+      </main>
+    </div>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Photograph">
+      <button class="lightbox-close" type="button" id="lightbox-close" aria-label="Close photograph">×</button>
+      <figure>
+        <img id="lightbox-image" alt="" />
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+    </dialog>
+
+    <script>
+      (function () {
+  var CANONICAL = "https://eathen.amalfimedia.xyz/";
+  var params = new URLSearchParams(window.location.search);
+  var utm = {
+    source: params.get("utm_source"),
+    medium: params.get("utm_medium"),
+    campaign: params.get("utm_campaign"),
+    content: params.get("utm_content"),
+    term: params.get("utm_term"),
+  };
+  var source = utm.source || "direct";
+  document.documentElement.setAttribute("data-source", source);
+  window.__amalfiCard = {
+    source: source,
+    utm: utm,
+  };
+
+  var statusEl = document.getElementById("share-status");
+  var shareBtn = document.getElementById("share-btn");
+
+  function setStatus(message) {
+    if (statusEl) statusEl.textContent = message;
+  }
+
+  function copyLink() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(CANONICAL).then(function () {
+        setStatus("Link copied");
+      });
+    }
+    var field = document.createElement("textarea");
+    field.value = CANONICAL;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-9999px";
+    document.body.appendChild(field);
+    field.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(field);
+    setStatus(ok ? "Link copied" : "Copy this link: " + CANONICAL);
+    return Promise.resolve();
+  }
+
+  if (shareBtn) {
+    shareBtn.addEventListener("click", function () {
+      var payload = {
+        title: "Eathen Stroupe · Amalfi Media",
+        text: "Founder & Photographer, Amalfi Media",
+        url: CANONICAL,
+      };
+      if (navigator.share) {
+        navigator
+          .share(payload)
+          .then(function () {
+            setStatus("Shared");
+          })
+          .catch(function (error) {
+            if (error && error.name === "AbortError") return;
+            copyLink();
+          });
+        return;
+      }
+      copyLink();
+    });
+  }
+
+  var dialog = document.getElementById("lightbox");
+  var dialogImg = document.getElementById("lightbox-image");
+  var dialogCap = document.getElementById("lightbox-caption");
+  var closeBtn = document.getElementById("lightbox-close");
+
+  function openShot(button) {
+    if (!dialog || !dialogImg) return;
+    var img = button.querySelector("img");
+    dialogImg.src = button.getAttribute("data-full") || (img && img.currentSrc) || "";
+    dialogImg.alt = (img && img.alt) || "";
+    if (dialogCap) dialogCap.textContent = button.getAttribute("data-caption") || "";
+    if (typeof dialog.showModal === "function") dialog.showModal();
+  }
+
+  document.querySelectorAll("[data-shot]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      openShot(button);
+    });
+  });
+
+  if (closeBtn && dialog) {
+    closeBtn.addEventListener("click", function () {
+      dialog.close();
+    });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+})();
+
+    </script>
+  </body>
+</html>
