@@ -244,7 +244,7 @@ async function main() {
     "TEL;TYPE=CELL,VOICE:+13212466018",
     "EMAIL;TYPE=INTERNET:eathen@amalfimedia.xyz",
     "URL:https://amalfimedia.xyz",
-    "ADR;TYPE=WORK:;;;Orlando;Florida;;;United States",
+    "ADR;TYPE=WORK:;;;Orlando;Florida;;United States",
     `PHOTO;ENCODING=b;TYPE=JPEG:${photoB64}`,
     "END:VCARD",
   ];

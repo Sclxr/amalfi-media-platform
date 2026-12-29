@@ -91,9 +91,34 @@ async function main() {
         href: a.getAttribute("href"),
       })),
     );
-    const shotPath = path.join(artifacts, `card_${vp.name}_full_v2.png`);
+    const header = await page.evaluate(() => {
+      const mark = document.querySelector(".mark");
+      const img = document.querySelector(".mark img");
+      const word = document.querySelector(".mark span");
+      const hero = document.querySelector(".hero");
+      if (!mark || !img || !word || !hero) return { ok: false, reason: "missing header nodes" };
+      const imgBox = img.getBoundingClientRect();
+      const wordBox = word.getBoundingClientRect();
+      const heroBox = hero.getBoundingClientRect();
+      const style = getComputedStyle(img);
+      return {
+        ok:
+          style.position === "static" &&
+          imgBox.width >= 28 &&
+          imgBox.height >= 28 &&
+          imgBox.left >= heroBox.left + 16 &&
+          imgBox.top >= heroBox.top + 16 &&
+          wordBox.left >= imgBox.right + 6 &&
+          Math.abs(imgBox.top + imgBox.height / 2 - (wordBox.top + wordBox.height / 2)) < 8,
+        position: style.position,
+        img: { left: imgBox.left, top: imgBox.top, width: imgBox.width, height: imgBox.height, right: imgBox.right },
+        word: { left: wordBox.left, top: wordBox.top },
+        hero: { left: heroBox.left, top: heroBox.top },
+      };
+    });
+    const shotPath = path.join(artifacts, `card_${vp.name}_full_v3.png`);
     await page.screenshot({ path: shotPath, fullPage: true });
-    report.viewports[vp.name] = { overflow, hrefs, screenshot: shotPath };
+    report.viewports[vp.name] = { overflow, hrefs, header, screenshot: shotPath };
     report.overflow[vp.name] = overflow;
     await context.close();
   }
@@ -126,6 +151,19 @@ async function main() {
   const vcfBuf = Buffer.from(await vcfRes.arrayBuffer());
   const vcfText = vcfBuf.toString("utf8");
   const unfolded = unfoldVcard(vcfText);
+  const adrLine = unfolded.split("\r\n").find((line) => line.startsWith("ADR"));
+  const adrValue = adrLine ? adrLine.slice(adrLine.indexOf(":") + 1) : "";
+  const adrParts = adrValue.split(";");
+  const foldedLines = vcfText.split("\r\n").filter((line, index, all) => index < all.length - 1 || line !== "");
+  const folding = {
+    maxOctets: Math.max(...foldedLines.map((line) => Buffer.byteLength(line, "utf8"))),
+    continuationOk: foldedLines.every((line, index) => {
+      if (index === 0) return !line.startsWith(" ");
+      if (!line.startsWith(" ")) return true;
+      return line.startsWith(" ") && !line.startsWith("  ") && Buffer.byteLength(line, "utf8") <= 75;
+    }),
+    firstLinesOk: foldedLines.every((line) => line.startsWith(" ") || Buffer.byteLength(line, "utf8") <= 75),
+  };
   report.vcard = {
     status: vcfRes.status,
     contentType: vcfRes.headers.get("content-type"),
@@ -133,6 +171,18 @@ async function main() {
     crlfOnly: !vcfText.replace(/\r\n/g, "").includes("\n"),
     begin: unfolded.startsWith("BEGIN:VCARD"),
     version: unfolded.includes("VERSION:3.0"),
+    adr: {
+      line: adrLine,
+      count: adrParts.length,
+      poBox: adrParts[0],
+      ext: adrParts[1],
+      street: adrParts[2],
+      locality: adrParts[3],
+      region: adrParts[4],
+      postal: adrParts[5],
+      country: adrParts[6],
+    },
+    folding,
     fields: {
       fn: unfolded.includes("FN:Eathen Stroupe"),
       org: unfolded.includes("ORG:Amalfi Media"),
@@ -140,7 +190,16 @@ async function main() {
       tel: unfolded.includes("TEL;TYPE=CELL,VOICE:+13212466018"),
       email: unfolded.includes("EMAIL;TYPE=INTERNET:eathen@amalfimedia.xyz"),
       url: unfolded.includes("URL:https://amalfimedia.xyz"),
-      adr: unfolded.includes("ADR;TYPE=WORK:;;;Orlando;Florida;;;United States"),
+      adr:
+        adrLine === "ADR;TYPE=WORK:;;;Orlando;Florida;;United States" &&
+        adrParts.length === 7 &&
+        adrParts[0] === "" &&
+        adrParts[1] === "" &&
+        adrParts[2] === "" &&
+        adrParts[3] === "Orlando" &&
+        adrParts[4] === "Florida" &&
+        adrParts[5] === "" &&
+        adrParts[6] === "United States",
       photo: unfolded.includes("PHOTO;ENCODING=b;TYPE=JPEG:"),
     },
   };
@@ -148,7 +207,7 @@ async function main() {
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#save-contact").click();
   const download = await downloadPromise;
-  const downloadPath = path.join(artifacts, "Eathen-Stroupe.vcf");
+  const downloadPath = path.join(artifacts, "Eathen-Stroupe-v3.vcf");
   await download.saveAs(downloadPath);
   report.vcard.download = download.suggestedFilename();
 
@@ -197,19 +256,21 @@ async function main() {
     heroAvif: hero.ok ? Number(hero.headers.get("content-length") || 0) : null,
   };
 
-  await writeFile(path.join(artifacts, "card_test_report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(path.join(artifacts, "card_test_report_v3.json"), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
 
   const failures = [];
-  for (const [name, data] of Object.entries(report.overflow)) {
-    if (data.overflow) failures.push(`${name} horizontal overflow`);
-    if (data.source !== "nfc" && name) {
-      /* source checked on utm visit */
-    }
+  for (const [name, data] of Object.entries(report.viewports)) {
+    if (data.overflow.overflow) failures.push(`${name} horizontal overflow`);
+    if (!data.header?.ok) failures.push(`${name} header mark misaligned`);
   }
   if (!report.hrefs.match) failures.push("href mismatch");
   if (!report.vcard.crlfOnly || !report.vcard.begin || !Object.values(report.vcard.fields).every(Boolean)) {
     failures.push("vcard invalid");
+  }
+  if (report.vcard.adr?.count !== 7) failures.push("ADR does not have 7 components");
+  if (!report.vcard.folding?.continuationOk || !report.vcard.folding?.firstLinesOk || report.vcard.folding.maxOctets > 75) {
+    failures.push("vcard folding invalid");
   }
   if (!nativeShare?.[0] || nativeShare[0].url !== "https://eathen.amalfimedia.xyz/") failures.push("native share failed");
   if (copied !== "https://eathen.amalfimedia.xyz/" || copyStatus !== "Link copied") failures.push("share fallback failed");

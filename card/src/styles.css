@@ -123,8 +123,8 @@ a.btn,
   overflow: hidden;
 }
 
-.hero picture,
-.hero img {
+.hero > picture,
+.hero > picture img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -150,7 +150,7 @@ a.btn,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px;
+  padding: 20px 22px 0;
 }
 
 .mark {
@@ -162,9 +162,13 @@ a.btn,
 }
 
 .mark img {
+  position: static;
+  inset: auto;
   width: 32px;
   height: 32px;
+  flex: 0 0 32px;
   border-radius: 8px;
+  object-fit: contain;
 }
 
 .mark span {
